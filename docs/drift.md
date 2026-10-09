@@ -19,7 +19,7 @@ levers audit --strict         # exit non-zero on any warning (intended for CI)
 
 **Trigger:** `team_mode: solo` declared at root, but `git log --since='90 days ago' --format=%ae` shows more than one unique email.
 
-**Action:** flip to `small_team` or `large_team`, or explain the deviation in `DECISIONS.md` if the extra authors are intentional (rebase squash artifacts, bot commits, etc.).
+**Action:** flip to `small_team` or `large_team`, or say why in the commit that sets it if the extra authors are intentional (rebase squash artifacts, bot commits, etc.).
 
 ### `ci_gate` (root)
 
@@ -27,7 +27,7 @@ levers audit --strict         # exit non-zero on any warning (intended for CI)
 
 **Trigger:** `ci_gate: none` declared at root, and at least one file under `.github/workflows/` has a top-level `on: push:` or `on: pull_request:` trigger.
 
-**Action:** if CI actually gates merges, flip to `advisory` or `gates_merge`. If CI runs but doesn't block (e.g., flaky tests intentionally non-blocking), keep `none` and document why in `DECISIONS.md`. To narrow the scope, override `ci_gate` per-package instead.
+**Action:** if CI actually gates merges, flip to `advisory` or `gates_merge`. If CI runs but doesn't block (e.g., flaky tests intentionally non-blocking), keep `none` and say why in the commit that sets it. To narrow the scope, override `ci_gate` per-package instead.
 
 ### `ci_gate` (package)
 
@@ -83,7 +83,7 @@ levers audit --strict         # exit non-zero on any warning (intended for CI)
 
 **Trigger:** a safety lever (`code_review`, `doc_sync`, `verification_strategy`, `agent_auto_merge`, `settle_up`) is declared explicitly with a value that differs from its `lifecycle_stage` stage-profile default (see `stage_profiles` in `schema.yml`). In a single-repo, both `lifecycle_stage` and the safety levers live in one file; in a monorepo, the check merges the root (repo-scoped safety levers) with the package (`lifecycle_stage`) before comparing.
 
-**Action:** explicit values always win — the stage profile only fills where the repo declares nothing — so this is intentional drift, not a bug. Either align the lever with the stage default (or drop it to inherit the default), advance `lifecycle_stage`, or record the deliberate deviation in `DECISIONS.md`. A repo that declares no explicit safety lever resolves its whole posture from the stage profile and never trips this check.
+**Action:** explicit values always win — the stage profile only fills where the repo declares nothing — so this is intentional drift, not a bug. Either align the lever with the stage default (or drop it to inherit the default), advance `lifecycle_stage`, or say why in the commit that sets the deliberate deviation. A repo that declares no explicit safety lever resolves its whole posture from the stage profile and never trips this check.
 
 ## Tag-matching convention
 
@@ -97,5 +97,5 @@ Tags that don't match this shape are ignored by per-package drift checks. Root-l
 ## Caveats
 
 - The workflow-mention check is a substring heuristic, not a full GitHub Actions parser. It's deliberately loose — false positives are cheaper than missed real problems, because drift output is advisory.
-- `team_mode` drift uses email-uniqueness, which can split if a contributor uses two emails (work + personal). Document in `DECISIONS.md` if relevant.
+- `team_mode` drift uses email-uniqueness, which can split if a contributor uses two emails (work + personal). Say so in the commit that sets the lever if relevant.
 - All checks run against the local git state. They won't catch drift introduced by pushed-but-not-pulled changes elsewhere.

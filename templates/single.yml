@@ -2,8 +2,8 @@
 # Schema reference: docs/spec.md
 # Validate:        `levers validate`
 # Update triggers: project bootstrap, lifecycle transitions, deliberate
-#                  pipeline reshape. Pair every flip with a DEC-P record
-#                  in docs/DECISIONS.md.
+#                  pipeline reshape. Say why in the commit message that
+#                  flips the lever.
 
 # Active mode — temporary overlay on the declared values below. Empty = no mode.
 # See `modes:` for definitions; flip with `levers mode set/clear` or via the TUI.

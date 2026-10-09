@@ -2059,7 +2059,7 @@ def _stage_override_warnings(
                 ctx,
                 f"declared `{key}: {effective[key]}` diverges from the `{stage}` "
                 f"stage default `{stage_default}` — explicit values always win, so this "
-                "is intentional drift; align it or record the deviation in DECISIONS.",
+                "is intentional drift; align it, or say why in the commit that sets it.",
             ))
     return warnings
 
@@ -2086,7 +2086,7 @@ def _audit_root(repo_root: Path) -> list[tuple[str, str]]:
                     "root",
                     f"declared `team_mode: solo`, observed {len(authors)} unique "
                     "authors in the last 90 days — flip to small_team/large_team, or "
-                    "explain in DECISIONS.",
+                    "say why in the commit that sets it.",
                 ))
 
     # ci_gate: none vs push/pull_request workflows

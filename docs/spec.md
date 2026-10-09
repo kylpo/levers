@@ -16,7 +16,7 @@ Tools and skills route behavior based on project policy: "do migration planning 
 
 - **Not a product description** — that's `PRODUCT.md`.
 - **Not a how-to guide for agents** — that's `CLAUDE.md`.
-- **Not a decision log** — `DECISIONS.md` captures the *why* of each lever choice. `.levers.yml` captures the *current value*. A lever flip should append a `DEC-P` record explaining the transition.
+- **Not a decision log** — `.levers.yml` captures the *current value*; the *why* of a lever choice goes in the commit message that flips it.
 - **Not aspirational** — declare what is true today, not what will be true after the next milestone. Update on transition, not before.
 - **Not a superset of [reference.md](./reference.md)** — only includes levers that route tool behavior and can't be inferred. Observable levers (greenfield/brownfield, contributor count) stay inferred by the consumers that care.
 
@@ -30,7 +30,7 @@ ci_gate: gates_merge
 # ...
 ```
 
-One key per declared lever, value is a strict enum string. No nesting, no prose body — rationale belongs in `DECISIONS.md`. The file is YAML so any parser (`yq`, Python's `pyyaml`, etc.) reads it without custom code.
+One key per declared lever, value is a strict enum string. No nesting, no prose body — rationale belongs in the commit message. The file is YAML so any parser (`yq`, Python's `pyyaml`, etc.) reads it without custom code.
 
 Comments are preserved on roundtrip when written via `levers set` / `levers init` (uses `ruamel.yaml`), so users can keep inline notes above keys without the tool stomping them.
 
@@ -50,11 +50,11 @@ Update triggers:
 - **Lifecycle transitions** — launch day, team growth from 1 to 3, compliance event, platform pivot.
 - **Deliberate pipeline reshape** — user explicitly changes how they want the pipeline to run.
 
-A lever flip should always be paired with a `DEC-P` record in `DECISIONS.md` (single-repo) or the relevant package's `DECISIONS.md` (monorepo, for `package`-scoped flips). Without the rationale trail, future-you won't know whether the flip was intentional or accidental.
+Every lever flip says why in the commit message that makes it. Without that rationale trail, future-you won't know whether the flip was intentional or accidental.
 
 ## Schema
 
-All keys required for their role (single / root / package) unless noted. Values are strict enums — unknown values fail validation. A project that doesn't have a confident answer should pick the closest enum and document the deviation in `DECISIONS.md`.
+All keys required for their role (single / root / package) unless noted. Values are strict enums — unknown values fail validation. A project that doesn't have a confident answer should pick the closest enum and say why in the commit message that sets it.
 
 Source of truth: [`schema.yml`](../schema.yml). The tables below are kept in sync by hand; if they drift, `schema.yml` wins.
 
@@ -345,24 +345,24 @@ The decisive points:
 
 - **Parseability.** `.levers.yml` validates cleanly with a static enum list. Lever values embedded in free-form `CLAUDE.md` prose would require LLM parsing — no reliable `validate`, no reliable drift detection.
 - **Invisible dependencies.** A tool that reads `.levers.yml` declares that dependency explicitly. A tool that "reads `CLAUDE.md` because it's always loaded" has an implicit dependency that's harder to audit and change.
-- **Mixed update cadences.** Coding conventions are stable; lever values flip on lifecycle transitions. One file with two cadences muddies git history and weakens the `DEC-P` pairing trail.
+- **Mixed update cadences.** Coding conventions are stable; lever values flip on lifecycle transitions. One file with two cadences muddies git history and the rationale its commit messages carry.
 - **Accidental flips.** A human editing `CLAUDE.md` for a convention tweak can inadvertently touch a lever line. Separate files isolate the risk.
 
 `CLAUDE.md` can carry a one-line pointer ("Policy levers are in `.levers.yml`") so agents discover the dependency without bloating `CLAUDE.md` or losing the validator.
 
-### Why isn't this just another section in `DECISIONS.md`?
+### Why isn't this just prose in a doc?
 
-`DECISIONS.md` captures the *why* (with context, options, consequences) of each lever choice. `.levers.yml` captures the *current value*. A lever flip appends a new `DEC-P` record explaining the transition; `.levers.yml` reflects the new value. Reading `DECISIONS.md` to derive the current state would require scanning for the latest `DEC-P` record per lever — fragile and slow.
+`.levers.yml` captures the *current value* of each lever; the *why* of a choice — its context, options and consequences — goes in the commit message that flips it. Deriving the current state from prose or history would mean scanning for the latest statement per lever — fragile and slow.
 
 ### Why strict enums instead of free-form strings?
 
 Strict enums let a tool branch on values (`case`-friendly), catch typos at validation time, and produce useful error messages. Free-form strings push interpretation into each consumer, leading to inconsistent handling (`"pre_launch"` vs `"pre-launch"` vs `"Pre-Launch"`).
 
-The cost of enum rigidity — real projects that don't fit — is handled by `DECISIONS.md`, where exceptions and overrides are explained. Widen the enum only when a third project hits the same wall.
+The cost of enum rigidity — real projects that don't fit — is handled by the commit message that sets the closest value, where the exception is explained. Widen the enum only when a third project hits the same wall.
 
 ### What happens when an enum doesn't fit a project?
 
-Pick the closest value and explain the deviation in a `DECISIONS.md` `DEC-P` record. The validator's enum list is the "paved road"; `DECISIONS.md` is the escape valve.
+Pick the closest value and explain the deviation in the commit message that sets it. The validator's enum list is the "paved road"; the commit message is the escape valve.
 
 ### Does every project need `.levers.yml`?
 
@@ -374,4 +374,4 @@ Only via explicit user invocation (`levers set`, `levers init`). Same rule as `C
 
 ### What if I have a prose body in an old `LEVERS.md` file?
 
-Migrate the format hand: the YAML keys/values move to `.levers.yml`, and the rationale prose moves to `DECISIONS.md` as `DEC-P` records (one per non-default choice). The new format deliberately drops the prose body — the rationale belongs in the decision log where it can be referenced, not duplicated.
+Migrate the format hand: the YAML keys/values move to `.levers.yml`, and the rationale prose goes in the migration commit's message (one paragraph per non-default choice). The new format deliberately drops the prose body — the rationale belongs in git history, beside the change it explains, not duplicated in the file.

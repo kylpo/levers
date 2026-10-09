@@ -2,8 +2,8 @@
 # Schema reference: docs/spec.md
 # Validate:        `levers validate --role root`
 # Update triggers: project bootstrap, lifecycle transitions, deliberate
-#                  pipeline reshape. Pair every flip with a DEC-P record
-#                  in the appropriate DECISIONS.md.
+#                  pipeline reshape. Say why in the commit message that
+#                  flips the lever.
 #
 # This file declares REPO-SCOPED keys (how humans/agents operate on the
 # whole repo). Per-package .levers.yml files at apps/*/.levers.yml,

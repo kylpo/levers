@@ -20,7 +20,7 @@ Tools and skills route behavior on project policy. Without a canonical encoding 
 `.levers.yml` makes policy:
 
 - **Explicit** — declared, not inferred.
-- **Auditable** — git-diffable transitions, paired with `DECISIONS.md` entries.
+- **Auditable** — git-diffable transitions, each flip's reason in the commit message that makes it.
 - **Machine-readable** — strict enums; one parser, no fences, no LLMs.
 
 ## Install

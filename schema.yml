@@ -443,7 +443,6 @@ levers:
 # Consumed by `_resolve_one` (the stage overlay, between explicit values and the
 # mode overlay) and by `levers audit` (the stage/override-mismatch check). The
 # `settle_up` column is code-exact with the pipeline's defaultSettleTier.
-# Ratified in the pipeline's DEC-P015 (the D-19 lifecycle-dial closure).
 stage_profiles:
   prototype:
     code_review: none
