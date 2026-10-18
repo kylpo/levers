@@ -16,7 +16,7 @@ Use this document at the start of a project to justify the shape you land on, an
 |---|---|---|
 | **1. Project shape & lifecycle** | | |
 | [1.1 Greenfield vs brownfield](#11-greenfield-vs-brownfield) | **Greenfield:** top-down design from scratch; interview mode | **Brownfield:** reverse-engineer from code; clarifying questions only |
-| [1.2 Throwaway vs long-lived](#12-throwawayprototype-vs-long-lived) | **Throwaway:** skip artifacts, hold in head, direct commits | **Long-lived:** every doc pays off; decision logs survive years |
+| [1.2 Throwaway vs long-lived](#12-throwawayprototype-vs-long-lived) | **Throwaway:** skip artifacts, hold in head, direct commits | **Long-lived:** every doc pays off; captured decisions survive years |
 | [1.3 Pre-launch vs post-launch](#13-pre-launch-vs-post-launch) | **Pre-launch:** breaking changes free; no compat burden | **Post-launch:** change-impact gate; migrations and deprecations |
 | [1.4 Deploy reversibility](#14-deploy-reversibility) | **Easy (SaaS):** ship liberally, rollback in minutes | **Hard (mobile/firmware/on-prem):** heavy preflight; feature flags mandatory |
 | [1.5 Regulated vs unconstrained](#15-regulated-vs-unconstrained) | **Unconstrained:** informal, agent auto-merge fine | **Regulated:** named reviewers, audit trail, no AI-only merges |
@@ -52,7 +52,7 @@ Use this document at the start of a project to justify the shape you land on, an
 | [6.6 PR merge method](#66-pr-merge-method) | **Merge:** full history + merge boundary; non-linear log | **Squash:** one commit per PR; loses per-commit intent. **Rebase:** linear + per-commit; no merge boundary, SHAs change |
 | **7. Knowledge & documentation** | | |
 | [7.1 SoT direction](#71-docs-as-source-of-truth-vs-code-as-source-of-truth) | **Docs-as-SoT:** rewrite-survivable; sync enforcement required | **Code-as-SoT:** fast; docs decay; readers stop trusting them |
-| [7.2 Decision capture](#72-decision-capture) | **Informal (chat, heads):** no ceremony; "why" vanishes in months | **ADR log:** audit, supersession tracking, rejected-alternative memory |
+| [7.2 Decision capture](#72-decision-capture) | **Informal (chat, heads):** no ceremony; "why" vanishes in months | **Split by lifetime (rule where read, reason in commit):** rule stays current, reason never stale; reasons found through git, not a catalog |
 | [7.3 Glossary](#73-domain-vocabulary-management) | **Emergent:** fast; same concept gets multiple names | **Formal:** coherent naming; critical for domain-heavy projects |
 | [7.4 Changelog](#74-change-log-discipline) | **Commit log as changelog:** automated, developer-facing | **Curated (Keep-a-Changelog):** user-readable; needs curation |
 | **8. Automation & autonomy** | | |
@@ -105,11 +105,11 @@ Use this document at the start of a project to justify the shape you land on, an
 **The question:** will this code exist in six months?
 
 **Throwaway.**
-- *Unlocks:* skip most artifacts. No architecture doc, no test discipline, no decision log. One person holds the whole thing; direct commits to main are fine.
+- *Unlocks:* skip most artifacts. No architecture doc, no test discipline, no decision capture. One person holds the whole thing; direct commits to main are fine.
 - *Closes:* knowledge durability. If the prototype succeeds and goes long-lived, you enter a debt period — every artifact you skipped now needs reverse-engineering.
 
 **Long-lived.**
-- *Unlocks:* every doc artifact pays off. Decision logs survive "why did we do this?" debates years later. New contributors (human or agent) can onboard from docs.
+- *Unlocks:* every doc artifact pays off. Captured decisions survive "why did we do this?" debates years later. New contributors (human or agent) can onboard from docs.
 - *Closes:* fast iteration. Every meaningful change touches docs, tests, and review. The overhead is real and compounds for tiny changes.
 
 **The trap: "might become long-lived."** Teams default to prototype discipline and discover months in that the project is now long-lived, without the artifacts it needs. If you're not sure, it's cheaper to assume long-lived and delete unused artifacts than to retrofit.
@@ -128,7 +128,7 @@ Use this document at the start of a project to justify the shape you land on, an
 - *Unlocks:* ground-truth signals (usage, bug reports, support patterns).
 - *Closes:* unilateral change. Breaking changes need migrations or versioning. Schema changes need backfills. Removing features needs deprecation cycles. The pipeline needs change-impact review, a "will this break users?" gate.
 
-**Pipeline implication:** post-launch pipelines need a decision-capture habit, because "why did we make this backward-compatible?" recurs often and is expensive to reconstruct.
+**Pipeline implication:** post-launch pipelines need a decision-capture habit — the rule where it's read, the reason in the commit (§7.2) — because "why did we make this backward-compatible?" recurs often and is expensive to reconstruct.
 
 ---
 
@@ -161,9 +161,9 @@ Use this document at the start of a project to justify the shape you land on, an
 
 **Regulated (SOC2, HIPAA, PCI, finance, healthcare).**
 - *Unlocks:* nothing — constraints only.
-- *Closes:* informal workflows. Every change needs an approval trail with a named human reviewer. Decisions must be captured for audit. CODEOWNERS and branch protection are non-negotiable. "An AI merged this" may be disqualifying; agent roles are limited to pre-review work.
+- *Closes:* informal workflows. Every change needs an approval trail with a named human reviewer. Decisions must be captured for audit, each reason in the commit message of the change that made it. CODEOWNERS and branch protection are non-negotiable. "An AI merged this" may be disqualifying; agent roles are limited to pre-review work.
 
-**Pipeline implication:** regulated pipelines need formalized decision logs, mandatory human approvers, and evidence trails. The agent lane (if any) must terminate at PR-open, not merge.
+**Pipeline implication:** regulated pipelines need formalized decision capture (§7.2), mandatory human approvers, and evidence trails. The agent lane (if any) must terminate at PR-open, not merge.
 
 ---
 
@@ -194,19 +194,19 @@ Use this document at the start of a project to justify the shape you land on, an
 **The question:** can multiple actors (humans, agents) work on the repo simultaneously?
 
 **Synchronous — one actor at a time on shared state.**
-- *Unlocks:* no merge conflicts. Docs can be edited inline freely. Shared files (decision logs, glossaries) are safe to modify mid-session. Decisions can stay in conversation without formal capture.
+- *Unlocks:* no merge conflicts. Docs can be edited inline freely. Shared files (changelogs, glossaries) are safe to modify mid-session. Decisions can stay in conversation without formal capture.
 - *Closes:* throughput. The bottleneck is whoever is currently working. Overnight or scheduled work can't interleave with live work.
 
 **Parallel — multiple actors concurrently.**
 - *Unlocks:* throughput. Agents work overnight; humans review during the day. Multiple tickets advance at once.
 - *Closes:* freeform editing. You now need conventions and mechanisms:
-  - **Append-only logs** (decision records, changelogs) — safe because new entries don't conflict.
+  - **Append-only logs** (changelogs, QA logs) — safe because new entries don't conflict.
   - **Prefer-append-over-edit** for living docs — adding a subsection conflicts less than rewording a paragraph.
   - **Atomic claim protocols** (labels + claim comments, file locks, worktree paths) so two actors don't start the same unit of work.
   - **Uniquely-scoped IDs** for records that might be created concurrently — derive from an atomically-allocated source (issue number, timestamp) rather than counting sequentially.
   - **Isolation boundaries** (worktrees, branches) so in-progress state doesn't stomp on other actors.
 
-**Pipeline implication:** the choice cascades to every shared artifact. You can't pick "parallel" and then edit the decision log in the middle; you can't pick "synchronous" and then run an overnight batch worker. The mechanisms listed above are not optional once parallelism is chosen.
+**Pipeline implication:** the choice cascades to every shared artifact. You can't pick "parallel" and then edit the changelog in the middle; you can't pick "synchronous" and then run an overnight batch worker. The mechanisms listed above are not optional once parallelism is chosen.
 
 ---
 
@@ -654,7 +654,11 @@ Use this document at the start of a project to justify the shape you land on, an
 - *Unlocks:* contextual reading — reader sees decision + current state together.
 - *Closes:* supersession tracking. When an architecture section gets rewritten, embedded rationale for the prior version is lost.
 
-**Pipeline implication:** the append-only log is strictly better than embedded rationale for any long-lived project. The cost of recording is small; the cost of reconstructing lost rationale is enormous.
+**Split by lifetime (rule where it's read, reason in the commit message).**
+- *Unlocks:* a rule that is current by construction. It lives in a check (a type, lint rule or test), in one present-tense clause at the code site it shapes, or in the architecture doc (`docs/ARCHITECTURE.md`) as a "not X, because Y" clause — so a reader meets it without knowing a decision was made. The reason sits in the commit message of the change, dated and never edited, so it can't pass for current; a squash merge carries it there from the PR body. No decision ids, no log to reconcile.
+- *Closes:* supersession chains and a standing list of rejected alternatives. A rule changes by editing its home, and the old reason stays in the commit that made it; a rejected option is a clause if a reader would reach for it, history in git if not. Reasons are found by asking git about a line or topic (`git blame`, `git log -S`, `git log --grep`), not by reading a catalog. The merge must keep the reason: a squash that drops the PR body drops it (§6.6).
+
+**Pipeline implication:** for any long-lived project, keep the rule where it's read and the reason in the commit. A log keeps both in one append-only record, so its rule half goes stale and its reason half reads as current; embedded rationale keeps both in one living doc, so the reason is lost when the section is rewritten. The cost of recording is small; the cost of reconstructing lost rationale is enormous.
 
 ---
 
@@ -855,7 +859,7 @@ A pipeline that protects the wrong bottleneck wastes its investment. Solo builde
 
 ## 10.2 Consistency vs speed
 
-Most levers trade consistency for speed or vice versa. Consistency investments (docs, decision logs, test discipline, review gates) pay off over long time horizons and many contributors. Speed investments (direct commits, informal comms, no artifacts) pay off in early-stage, low-uncertainty contexts.
+Most levers trade consistency for speed or vice versa. Consistency investments (docs, decision capture, test discipline, review gates) pay off over long time horizons and many contributors. Speed investments (direct commits, informal comms, no artifacts) pay off in early-stage, low-uncertainty contexts.
 
 A common failure: adopting consistency investments out of "best practice" culture when the project is in a speed-optimal phase, slowing down without gaining the long-term benefit because the project may not survive long enough to collect it.
 
@@ -884,7 +888,7 @@ Run through these questions before shaping the pipeline:
 5. **Ticketing:** formal or informal? Fine or coarse granularity? Layered implementation?
 6. **Quality:** TDD, test-after, or manual? Is manual QA captured? Does CI gate?
 7. **Release:** continuous or batched? If batched, timeline or feature-scoped? What's the cadence?
-8. **Docs:** docs-as-SoT or code-as-SoT? ADR log or informal? Glossary?
+8. **Docs:** docs-as-SoT or code-as-SoT? Decisions split by lifetime (rule in code, reason in commit) or informal? Glossary?
 9. **Automation:** agent-heavy or human-heavy? Auto-merge allowed? Scheduled runs?
 10. **Feedback:** metrics-driven or qualitative? User feedback loop wired up?
 11. **Bottleneck:** which stage will queue up? Is the pipeline optimized against it?
