@@ -569,6 +569,59 @@ def test_audit_ci_gate_drift(run, monorepo: Path) -> None:
     assert "ci_gate" in r.stdout
 
 
+GATE_WORKFLOW = """on:
+  workflow_call:
+    outputs:
+      enabled:
+        value: ${{ jobs.read.outputs.enabled }}
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    steps:
+      - run: levers get ci_gate
+"""
+
+
+def _gated_workflow(extra_job: str = "") -> str:
+    return (
+        "on:\n  push:\n  pull_request:\njobs:\n"
+        "  ci-gate:\n    uses: ./.github/workflows/ci-gate.yml\n"
+        "  lint:\n    needs: ci-gate\n"
+        "    if: needs.ci-gate.outputs.enabled == 'true'\n"
+        "    runs-on: ubuntu-latest\n    steps:\n      - run: ci/lint.sh\n"
+        + extra_job
+    )
+
+
+def test_audit_ci_gate_none_skips_workflows_gated_on_the_lever(run, monorepo: Path) -> None:
+    wf = monorepo / ".github" / "workflows"
+    wf.mkdir(parents=True)
+    (wf / "ci-gate.yml").write_text(GATE_WORKFLOW)
+    (wf / "lint.yml").write_text(_gated_workflow())
+    r = run("audit", "--root", cwd=monorepo).assert_ok()
+    assert "ci_gate" not in r.stdout
+
+
+def test_audit_ci_gate_none_flags_a_job_the_lever_doesnt_gate(run, monorepo: Path) -> None:
+    wf = monorepo / ".github" / "workflows"
+    wf.mkdir(parents=True)
+    (wf / "ci-gate.yml").write_text(GATE_WORKFLOW)
+    (wf / "lint.yml").write_text(
+        _gated_workflow("  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ci/test.sh\n")
+    )
+    r = run("audit", "--root", cwd=monorepo).assert_ok()
+    assert "ci_gate" in r.stdout
+
+
+def test_audit_ci_gate_none_flags_a_gate_that_doesnt_read_the_lever(run, monorepo: Path) -> None:
+    wf = monorepo / ".github" / "workflows"
+    wf.mkdir(parents=True)
+    (wf / "ci-gate.yml").write_text(GATE_WORKFLOW.replace("ci_gate", "something_else"))
+    (wf / "lint.yml").write_text(_gated_workflow())
+    r = run("audit", "--root", cwd=monorepo).assert_ok()
+    assert "ci_gate" in r.stdout
+
+
 def test_audit_flags_subagent_parallel_root(run, monorepo: Path) -> None:
     run("set", "code_review", "apply", cwd=monorepo).assert_ok()
     run("set", "code_review_concurrency", "parallel", cwd=monorepo).assert_ok()

@@ -2004,14 +2004,45 @@ def _workflows_dir(repo_root: Path) -> Optional[Path]:
 
 
 def _workflows_have_push_or_pr(workflows_dir: Path) -> bool:
+    """True iff a workflow triggers on push or pull_request and the ci_gate lever doesn't gate it."""
     pattern = re.compile(r"^\s*(push|pull_request)\s*:", re.MULTILINE)
     for f in workflows_dir.rglob("*.y*ml"):
         try:
-            if pattern.search(f.read_text()):
+            if pattern.search(f.read_text()) and not _workflow_gated_by_lever(f, workflows_dir):
                 return True
         except OSError:
             continue
     return False
+
+
+def _workflow_gated_by_lever(path: Path, workflows_dir: Path) -> bool:
+    """True iff the workflow runs only behind the ci_gate lever: a job calls a local reusable
+    workflow that reads `ci_gate`, and every other job's `if:` reads that job's `needs` output."""
+    try:
+        jobs = load_yaml(path).get("jobs") or {}
+    except Exception:
+        return False
+    if not isinstance(jobs, dict):
+        return False
+    gates = set()
+    for name, job in jobs.items():
+        uses = job.get("uses", "") if isinstance(job, dict) else ""
+        if isinstance(uses, str) and uses.startswith("./.github/workflows/"):
+            target = workflows_dir / uses.removeprefix("./.github/workflows/")
+            try:
+                if "ci_gate" in target.read_text():
+                    gates.add(name)
+            except OSError:
+                continue
+    if not gates:
+        return False
+    for name, job in jobs.items():
+        if name in gates:
+            continue
+        condition = str(job.get("if", "")) if isinstance(job, dict) else ""
+        if not any(f"needs.{gate}.outputs" in condition for gate in gates):
+            return False
+    return True
 
 
 def _workflows_mention(workflows_dir: Path, *needles: str) -> bool:

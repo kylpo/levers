@@ -25,7 +25,7 @@ levers audit --strict         # exit non-zero on any warning (intended for CI)
 
 > declared `ci_gate: none`, observed push/pull_request workflows under .github/workflows
 
-**Trigger:** `ci_gate: none` declared at root, and at least one file under `.github/workflows/` has a top-level `on: push:` or `on: pull_request:` trigger.
+**Trigger:** `ci_gate: none` declared at root, and at least one file under `.github/workflows/` has a top-level `on: push:` or `on: pull_request:` trigger that the lever doesn't gate. A workflow is gated, and so already off under `none`, when one of its jobs calls a local reusable workflow (`uses: ./.github/workflows/…`) whose file reads `ci_gate`, and every other job's `if:` reads that job's `needs.<job>.outputs`.
 
 **Action:** if CI actually gates merges, flip to `advisory` or `gates_merge`. If CI runs but doesn't block (e.g., flaky tests intentionally non-blocking), keep `none` and say why in the commit that sets it. To narrow the scope, override `ci_gate` per-package instead.
 
@@ -33,7 +33,7 @@ levers audit --strict         # exit non-zero on any warning (intended for CI)
 
 > declared `ci_gate: none`, observed a workflow referencing '\<rel\>' or '\<basename\>/'
 
-**Trigger:** A package overrides `ci_gate: none`, push/pull_request workflows exist, and at least one workflow file textually references the package's relative path or basename (heuristic — substring match, not a full path-filter parser).
+**Trigger:** A package overrides `ci_gate: none`, push/pull_request workflows the lever doesn't gate exist (as above), and at least one workflow file textually references the package's relative path or basename (heuristic — substring match, not a full path-filter parser).
 
 **Action:** if the workflow actually gates merges for this package, update the override. False positives are possible (the workflow might mention the package only in a comment) — when that's the case, ignore the warning.
 
