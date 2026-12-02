@@ -2,8 +2,10 @@
 
 pub mod detect;
 pub mod get;
+pub mod init;
 pub mod list_enums;
 pub mod mode;
+pub mod set;
 pub mod validate;
 
 use std::process::ExitCode;

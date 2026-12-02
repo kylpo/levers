@@ -197,3 +197,108 @@ fn yaml_format_is_gone() {
         Some(2)
     );
 }
+
+fn read(r: &Repo, rel: &str) -> String {
+    fs::read_to_string(r.root.join(rel)).unwrap()
+}
+
+#[test]
+fn set_changes_only_that_line() {
+    let r = Repo::new();
+    r.template("single", ".");
+    let before = read(&r, ".levers.toml");
+    assert!(r.run(&["set", "ci_gate", "gates_merge"]).status.success());
+    let after = read(&r, ".levers.toml");
+    // Only the lever line: the prototype mode's own `ci_gate` override stays.
+    assert_eq!(
+        after,
+        before.replacen("ci_gate = \"none\"", "ci_gate = \"gates_merge\"", 1)
+    );
+}
+
+#[test]
+fn set_numbers_are_written_bare() {
+    let r = Repo::new();
+    r.template("single", ".");
+    assert!(r.run(&["set", "ci_retry", "2"]).status.success());
+    assert!(read(&r, ".levers.toml").contains("\nci_retry = 2\n"));
+}
+
+#[test]
+fn set_unchanged_leaves_the_file_alone() {
+    let r = Repo::new();
+    r.template("single", ".");
+    let path = r.root.join(".levers.toml");
+    // Single quotes would be rewritten if the file were re-serialized.
+    let text = read(&r, ".levers.toml").replace("ci_gate = \"none\"", "ci_gate = 'none'");
+    fs::write(&path, &text).unwrap();
+    let o = r.run(&["set", "ci_gate", "none"]);
+    assert!(stdout(&o).ends_with("ci_gate = none (unchanged)\n"));
+    assert_eq!(read(&r, ".levers.toml"), text);
+}
+
+#[test]
+fn set_adds_a_new_lever_next_to_its_schema_neighbours() {
+    let r = Repo::new();
+    r.template("single", ".");
+    let before = read(&r, ".levers.toml");
+    assert!(r.run(&["set", "settle_up", "gate"]).status.success());
+    // settle_up follows spec_graders in the schema.
+    assert_eq!(
+        read(&r, ".levers.toml"),
+        before.replace(
+            "spec_graders = 1\n",
+            "spec_graders = 1\nsettle_up = \"gate\"\n"
+        )
+    );
+}
+
+#[test]
+fn mode_set_then_clear_restores_the_file() {
+    let r = Repo::new();
+    r.template("single", ".");
+    let before = read(&r, ".levers.toml");
+    assert!(r.run(&["mode", "set", "prototype"]).status.success());
+    assert_eq!(
+        read(&r, ".levers.toml"),
+        before.replace("mode = \"\"", "mode = \"prototype\"")
+    );
+    assert!(r.run(&["mode", "clear"]).status.success());
+    assert_eq!(read(&r, ".levers.toml"), before);
+}
+
+#[test]
+fn init_writes_the_template_verbatim() {
+    let r = Repo::new();
+    assert!(r.run(&["init", "--no-interactive"]).status.success());
+    assert_eq!(
+        read(&r, ".levers.toml"),
+        fs::read_to_string(Path::new(TEMPLATES).join("single.toml")).unwrap()
+    );
+    let o = r.run(&["validate"]);
+    assert!(o.status.success(), "{}", stdout(&o));
+}
+
+#[test]
+fn every_template_validates_in_its_role() {
+    let r = Repo::monorepo();
+    r.template("package", "packages/shared");
+    let o = r.run(&["validate"]);
+    assert!(o.status.success(), "{}", stdout(&o));
+    let single = Repo::new();
+    single.template("single", ".");
+    assert!(single.run(&["validate"]).status.success());
+}
+
+#[test]
+fn init_into_config() {
+    let r = Repo::new();
+    assert!(
+        r.run(&["init", "--no-interactive", "--at", ".config/levers.toml"])
+            .status
+            .success()
+    );
+    assert!(r.root.join(".config/levers.toml").is_file());
+    assert!(!r.root.join(".levers.toml").exists());
+    assert_eq!(r.run(&["get", "ci_gate"]).status.code(), Some(0));
+}

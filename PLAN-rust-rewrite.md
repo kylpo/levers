@@ -132,10 +132,11 @@ Branch: `rust-rewrite`. Each phase ends with the Rust tests passing.
 - Done: `tests/cli.rs` covers what the reference can't: the TOML full view and its header, `--keys` order, the old-YAML hint, a text value for a numeric lever, TOML syntax errors, `list-enums --format toml|json`, and `--format yaml` being gone.
 - Note: the full TOML view lists levers in schema order, then any keys the schema doesn't know; with `--keys`, in that list's order. JSON stays sorted by key, as in Python.
 
-**3. Writing**
-- Writing in schema order in `doc.rs`.
-- `set <key> <value>`, `mode set` / `mode clear`, `init --no-interactive` (including `--at .config/levers.toml`, `--force`, the both-files refusal, and the package-role checks).
-- Unit tests for writing: comments kept, a new key placed in schema order, a new key landing above `[modes.*]`, an empty file, `mode = ""`.
+**3. Writing — done**
+- Done: `doc.rs` writes top-level keys with `toml_edit`. An existing key keeps its comments and position. A new lever goes after the last lever before it in schema order; with none, it goes just above the file's first lever and takes over that lever's section comment. `mode` goes first. Plain keys always stay above the `[modes.*]` tables. Unit tests compare whole files.
+- Done: `set <key> <value>`, `mode set` / `mode clear`, `init --no-interactive` (with `--at .config/levers.toml`, `--force`, the both-files refusal, and the package-role checks). Templates are built in.
+- Done: a write that changes nothing leaves the file byte-for-byte alone. `tests/cli.rs` checks that `set` changes exactly one line of a real template, a new lever lands beside its schema neighbours, and `mode set` then `mode clear` restores the file.
+- Done: 132 of 159 reference cases pass, including the stage-profile and mode-overlay `get` cases. The rest are `audit` (Phase 5) and the one known difference.
 
 **4. Interactive editor**
 - Port key reading and classification, `_advance` / `_next_row`, screen drawing, the help block, the mode row and the raw-mode session (`crossterm`, restoring the terminal on exit and on panic).

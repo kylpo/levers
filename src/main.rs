@@ -10,6 +10,7 @@ mod doc;
 mod output;
 mod resolve;
 mod schema;
+mod tui;
 mod value;
 
 use std::path::PathBuf;
@@ -228,14 +229,21 @@ fn main() -> ExitCode {
             repo_root: repo_root.as_deref(),
             no_mode,
         }),
-        Command::Set { .. } => cmd::not_yet("set"),
+        Command::Set { key, value, at } => {
+            cmd::set::run(key.as_deref(), value.as_deref(), at.as_deref())
+        }
         Command::Mode(m) => match m.command {
             None => cmd::mode::show(m.repo_root.as_deref()),
             Some(ModeCommand::List) => cmd::mode::list(m.repo_root.as_deref()),
-            Some(ModeCommand::Set { .. }) => cmd::not_yet("mode set"),
-            Some(ModeCommand::Clear) => cmd::not_yet("mode clear"),
+            Some(ModeCommand::Set { name }) => cmd::mode::set(&name, m.repo_root.as_deref()),
+            Some(ModeCommand::Clear) => cmd::mode::clear(m.repo_root.as_deref()),
         },
-        Command::Init { .. } => cmd::not_yet("init"),
+        Command::Init {
+            role,
+            at,
+            force,
+            no_interactive,
+        } => cmd::init::run(Role::from(role), at.as_deref(), force, no_interactive),
         Command::MergeStrictest {
             paths,
             keys,

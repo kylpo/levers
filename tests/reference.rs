@@ -23,6 +23,10 @@ const PORTED: &[&str] = &[
     "detect-packages",
     "mode",
     "mode list",
+    "mode set",
+    "mode clear",
+    "set",
+    "init",
 ];
 
 /// Cases whose recorded result is known not to carry over, by "group/name".

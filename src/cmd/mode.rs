@@ -105,3 +105,64 @@ pub fn list(repo_root: Option<&Path>) -> ExitCode {
     }
     ExitCode::SUCCESS
 }
+
+/// `levers mode set <name>`: activate a defined mode.
+pub fn set(name: &str, repo_root: Option<&Path>) -> ExitCode {
+    let target = match root_levers_file(repo_root) {
+        Ok(t) => t,
+        Err(code) => return code,
+    };
+    let data = match load(&target) {
+        Ok(d) => d,
+        Err(code) => return code,
+    };
+    let modes = doc::modes(&data);
+    if !modes.contains_key(name) {
+        let mut defined: Vec<&str> = modes.keys().map(String::as_str).collect();
+        defined.sort();
+        let defined = if defined.is_empty() {
+            "(none defined)".to_string()
+        } else {
+            defined.join(", ")
+        };
+        return die(
+            format_args!(
+                "no mode named {} in {} — defined: {defined}",
+                crate::output::repr_str(name),
+                target.display()
+            ),
+            1,
+        );
+    }
+    write_active_mode(&target, &data, name, name)
+}
+
+/// `levers mode clear`: no active mode.
+pub fn clear(repo_root: Option<&Path>) -> ExitCode {
+    let target = match root_levers_file(repo_root) {
+        Ok(t) => t,
+        Err(code) => return code,
+    };
+    let data = match load(&target) {
+        Ok(d) => d,
+        Err(code) => return code,
+    };
+    write_active_mode(&target, &data, "", "(none)")
+}
+
+/// Write `mode = "<value>"` and report the change.
+fn write_active_mode(target: &Path, data: &Table, value: &str, shown: &str) -> ExitCode {
+    let previous = doc::active_mode(data).unwrap_or("(none)").to_string();
+    if data.get("mode").and_then(toml::Value::as_str) != Some(value) {
+        let mut edit = match doc::load_edit(target) {
+            Ok(d) => d,
+            Err(e) => return die(format_args!("failed to parse {}: {e}", target.display()), 2),
+        };
+        doc::set_top_level(&mut edit, "mode", value.into(), doc::Placement::Top);
+        if let Err(e) = doc::save(&edit, target) {
+            return die(e, 2);
+        }
+    }
+    println!("ok: {} mode: {previous} → {shown}", target.display());
+    ExitCode::SUCCESS
+}
