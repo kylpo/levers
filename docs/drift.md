@@ -1,6 +1,6 @@
 # Drift detection
 
-`levers audit` compares declared `.levers.yml` values against observable repo signals (git log, git tags, GitHub workflows) and emits warnings when they disagree. Drift is a human-attention signal, not a blocker — `audit` exits 0 even when warnings are present, unless `--strict` is passed.
+`levers audit` compares declared `.levers.toml` values against observable repo signals (git log, git tags, GitHub workflows) and emits warnings when they disagree. Drift is a human-attention signal, not a blocker — `audit` exits 0 even when warnings are present, unless `--strict` is passed.
 
 Run on demand:
 
@@ -81,7 +81,7 @@ levers audit --strict         # exit non-zero on any warning (intended for CI)
 
 > declared `code_review: none` diverges from the `pre_launch` stage default `advisory`
 
-**Trigger:** a safety lever (`code_review`, `doc_sync`, `verification_strategy`, `agent_auto_merge`, `settle_up`) is declared explicitly with a value that differs from its `lifecycle_stage` stage-profile default (see `stage_profiles` in `schema.yml`). In a single-repo, both `lifecycle_stage` and the safety levers live in one file; in a monorepo, the check merges the root (repo-scoped safety levers) with the package (`lifecycle_stage`) before comparing.
+**Trigger:** a safety lever (`code_review`, `doc_sync`, `verification_strategy`, `agent_auto_merge`, `settle_up`) is declared explicitly with a value that differs from its `lifecycle_stage` stage-profile default (see `[stage_profiles]` in `schema.toml`). In a single-repo, both `lifecycle_stage` and the safety levers live in one file; in a monorepo, the check merges the root (repo-scoped safety levers) with the package (`lifecycle_stage`) before comparing.
 
 **Action:** explicit values always win — the stage profile only fills where the repo declares nothing — so this is intentional drift, not a bug. Either align the lever with the stage default (or drop it to inherit the default), advance `lifecycle_stage`, or say why in the commit that sets the deliberate deviation. A repo that declares no explicit safety lever resolves its whole posture from the stage profile and never trips this check.
 

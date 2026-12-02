@@ -1,7 +1,7 @@
 #!/bin/bash
 # pre-commit — validate schema, then advisory drift check.
 #
-# `levers validate` blocks the commit on schema errors (malformed YAML,
+# `levers validate` blocks the commit on schema errors (malformed TOML,
 # unknown keys, enum violations) — those aren't drift, they're bugs.
 # `levers audit` surfaces drift warnings without blocking; the strict
 # variant lives in `pre-push` (and in CI, see
@@ -22,14 +22,15 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 # Cheap exit if the repo hasn't adopted levers.
-[ -f .levers.yml ] || exit 0
+[ -f .levers.toml ] || [ -f .config/levers.toml ] || exit 0
 
-# Only run when a `.levers.yml` is staged — declarations changed, so
+# Only run when a levers file is staged — declarations changed, so
 # re-check schema + drift. Other commits don't move the declared side
 # of the diff, so the result hasn't changed since the last run. Matches
-# the root file plus any monorepo package files (`apps/x/.levers.yml`).
+# the root file plus any monorepo package files (`apps/x/.levers.toml`),
+# in either place (`.levers.toml` or `.config/levers.toml`).
 if ! git diff --cached --name-only --diff-filter=ACMR \
-        | grep -qE '(^|/)\.levers\.yml$'; then
+        | grep -qE '(^|/)(\.levers|\.config/levers)\.toml$'; then
     exit 0
 fi
 

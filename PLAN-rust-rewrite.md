@@ -1,7 +1,8 @@
 # Plan: rewrite `levers` in Rust, with TOML config
 
 **Written:** 2026-12-01, from `main` @ f139aa2 plus the uncommitted `.config/levers.yml` lookup change.
-**Delete this file** when the rewrite merges.
+**Status:** phases 0–5 done; phase 6 done within this repo, with its after-merge steps listed under it.
+**Delete this file** once the after-merge steps are done.
 
 ## Goal
 
@@ -149,27 +150,40 @@ Branch: `rust-rewrite`. Each phase ends with the Rust tests passing.
 - Decision taken (open decision 1): the workflow check parses `.github/workflows/*.yml` with `saphyr`, read-only. It is the only YAML levers reads, and only GitHub's files. `tests/cli.rs` covers a multi-line `if:` (which line matching would miss) and an unparseable workflow. Swapping to text matching would change only `workflow_gated_by_lever`.
 - Done: 158 of 159 reference cases pass; the one skipped is the known difference, which `tests/cli.rs` covers. With every command ported, the harness no longer tracks which commands are ported, and the crate-wide `allow(dead_code)` is gone.
 
-**6. Switch over**
-- Delete the Python script, the `tests/*.py` files, `schema.yml` and `templates/*.yml`.
-- `install.sh`: build with `cargo install --path .`, or link a release build onto PATH (open decision below).
-- Docs: `README.md`, `docs/spec.md` (format, Location, resolution steps, FAQ references to YAML), `docs/reference.md`, `docs/drift.md`, `CONTRIBUTING.md`, `examples/README.md`.
-- Hooks: in `examples/claude-code/settings.json` and in your own Claude settings, match `levers.toml` (including under `.config/`) instead of `.levers.yml`.
-- Rewrite each repo's config by hand as `levers.toml`, using the GameNight conversion as the pattern. Check each with `levers validate`, and check that `levers get --format json` gives the same view as before. The live files are:
-  - `~/work/cronstruct/GameNight`, `~/work/cronstruct/DidYou`
-  - `~/github/skills`, `~/github/thunderdome`
-  - `~/work/tron` (root), plus `Clippy`, `Beacon`, `Wispy`, `Skeleton`, `MAIFocus`, `VibeMode`, `Packages/UI`, `Packages/Core`
-  - `~/work/applan/artifacts/gamenight-pilot-app`, `~/work/applan/artifacts/reference-gamenight`
-  - Leave `~/work/applan-reference-snapshots/*` alone; those are frozen copies.
-- Update the pipeline and swift-rules tickets (their checks for whether the file exists) to the TOML names, and update the `CLAUDE.md` pointers in other repos that name `.levers.yml`.
+**6. Switch over — in-repo part done; the rest waits for merge**
 
-## Open decisions
+Done on this branch:
+- Deleted the Python script, `tests/*.py`, `tests/reference/record.py`, `schema.yml`, `templates/*.yml` and `.python-version`. The recorded cases stay as fixtures; `tests/reference/README.md` says how to maintain them by hand now.
+- `install.sh` builds a release binary with cargo and copies it to `~/.local/bin/levers` (or `--prefix`). It replaces an earlier install (a levers binary, or the old script's symlink) and refuses any other file without `--force`. Tested in a temporary prefix for all four cases.
+- Docs: `README.md` (install, TOML examples, a "Moving from `.levers.yml`" section), `CONTRIBUTING.md` (rewritten for Rust), `docs/spec.md` (format, location, modes, templates, validation, listing), `docs/drift.md`, `docs/reference.md`, `examples/README.md`.
+- Examples: both git hooks look for `.levers.toml` or `.config/levers.toml`. The GitHub Actions workflow installs levers with `cargo install --git` and caches the binary. The Claude Code hooks match the TOML names, and now also catch a path ahead of the name (`apps/mobile/.levers.toml`), which the YAML pattern let through; both patterns were tested against sample commands and paths.
+- `levers` with no arguments prints help, as the Python version did.
 
-1. **The `audit` check on GitHub workflows.** `_workflow_gated_by_lever` parses `.github/workflows/*.yml` to read each job's `uses:` and `if:`. Those files are GitHub's format, not levers'.
-   - **Recommendation:** keep a read-only YAML parser (`saphyr`) used only by `audit` for workflow files. The no-YAML rule covers levers' own config, schema, templates and output.
-   - Alternative: match `uses:` / `if:` lines by text, which is less exact for multi-line `if:` expressions.
-2. **Distribution:** `cargo install --path .` from the clone, or prebuilt release binaries (GitHub Actions + `install.sh` downloading them).
-   - **Recommendation:** `cargo install --path .` now; release binaries when someone without a Rust toolchain needs `levers`, for example in CI.
-3. **Minimum Rust version and edition.** **Recommendation:** edition 2024, latest stable.
+**Hazard:** the installed `levers` (`~/.local/bin/levers`) is a symlink to the Python script in this clone. While this branch is checked out here, or once `main` has the merge, that script is gone and `levers` fails everywhere until step 2. To review the branch without that, use a separate worktree (`git worktree add ../levers-rust rust-rewrite`).
+
+After merge, in this order (each touches something outside this repo):
+1. Before pulling the merge into this clone, save each repo's current view with the old levers: `levers get --format json --at <dir>` for the root and each package. That is the before-picture to compare against.
+2. Pull, then install the binary: `bash install.sh` (it replaces the old symlink). From then on `levers` reads only TOML.
+3. In the same sitting, rewrite each repo's levers file by hand as `.levers.toml` (or `.config/levers.toml` where the repo keeps tool settings there), following the GameNight conversion and the README's "Moving from `.levers.yml`" section. Check each with `levers validate`, and compare `levers get --format json` with the saved view.
+   - `~/work/cronstruct/GameNight`, `~/work/cronstruct/DidYou`
+   - `~/github/skills`, `~/github/thunderdome`
+   - `~/work/tron` (root), plus `Clippy`, `Beacon`, `Wispy`, `Skeleton`, `MAIFocus`, `VibeMode`, `Packages/UI`, `Packages/Core`
+   - `~/work/applan/artifacts/gamenight-pilot-app`, `~/work/applan/artifacts/reference-gamenight`
+   - Leave `~/work/applan-reference-snapshots/*` alone; those are frozen copies.
+4. Update your own Claude Code hooks (the ones that block reading `.levers.yml`) to the patterns in `examples/claude-code/settings.json`.
+5. Update the pipeline and swift-rules tickets (their checks for whether the file exists) to the TOML names, and the `CLAUDE.md` pointers in other repos that name `.levers.yml`.
+6. Any repo running the old `levers-audit.yml` workflow needs the new one from `examples/github-actions/`; the old one installs the Python script, which no longer exists.
+
+## Decisions taken
+
+1. **The `audit` check on GitHub workflows:** a read-only YAML parser (`saphyr`), used only for `.github/workflows/*.yml`, as recommended. It is the only YAML levers reads. Text matching instead would change only `workflow_gated_by_lever` in `src/cmd/audit.rs`.
+2. **Distribution:** `install.sh` builds with cargo and copies the binary; `cargo install --git` also works (README). No prebuilt release binaries yet.
+3. **Rust edition:** 2024, built and tested with Rust 1.92.
+
+## Found along the way, not changed
+
+- `docs/spec.md`'s schema tables and the README's "Concepts" list are missing `req_graders`, `spec_graders`, `settle_up` and `polish_parity_retry`, and the spec's resolution steps leave out the stage profile (root → package → stage profile → mode → disabled defaults). This drift predates the rewrite.
+- The `validate` message "is not defined in `modes:`" is a YAML-ism kept so the recorded case matches. Changing it means editing that case.
 
 ## Risks
 

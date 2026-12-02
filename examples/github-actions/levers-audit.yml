@@ -1,7 +1,7 @@
-# levers-audit.yml — gate merges on `.levers.yml` schema + drift.
+# levers-audit.yml — gate merges on levers.toml schema + drift.
 #
 # Two checks, both blocking:
-# - `levers validate` — schema correctness (YAML well-formed, keys
+# - `levers validate` — schema correctness (TOML well-formed, keys
 #   recognized, values in their enums). A malformed file is a bug, not
 #   drift.
 # - `levers audit --strict` — declared values vs. observable repo
@@ -12,8 +12,8 @@
 # schema errors and drift as merge blockers.
 #
 # Drop in `.github/workflows/levers-audit.yml` of any repo that has
-# checked in a `.levers.yml`. No secrets required — the levers repo is
-# public.
+# checked in a `.levers.toml` (or `.config/levers.toml`). No secrets
+# required — the levers repo is public.
 #
 # Single-repo and monorepo layouts both work as-is: `levers validate`
 # walks the tree and infers role per file the same way `audit` does.
@@ -34,19 +34,18 @@ jobs:
         with:
           fetch-depth: 0
 
-      # levers is a single-file PEP 723 script run via uv. Without uv on
-      # the runner, the script fails with `/usr/bin/env: 'uv': No such
-      # file or directory`.
-      - name: Install uv
-        uses: astral-sh/setup-uv@v5
+      # levers is a Rust binary. GitHub's Ubuntu runners include a Rust
+      # toolchain; cache the installed binary so later runs skip the build.
+      - name: Cache levers
+        id: cache-levers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cargo/bin/levers
+          key: levers-${{ runner.os }}-v1
 
-      # Clone the levers repo and put its `levers` script on PATH. The
-      # script self-bootstraps its Python deps via uv on first run.
       - name: Install levers
-        run: |
-          git clone --depth 1 https://github.com/kylpo/levers.git "$RUNNER_TEMP/levers"
-          chmod +x "$RUNNER_TEMP/levers/levers"
-          echo "$RUNNER_TEMP/levers" >> "$GITHUB_PATH"
+        if: steps.cache-levers.outputs.cache-hit != 'true'
+        run: cargo install --locked --git https://github.com/kylpo/levers.git levers
 
       - name: levers validate
         run: levers validate

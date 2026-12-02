@@ -1,6 +1,6 @@
-# `.levers.yml` — format specification
+# `.levers.toml` — format specification
 
-Defines the format, schema, and ownership of `.levers.yml` — a per-project living config that declares the policy-level shape of a development pipeline in a form both humans and tools can read reliably.
+Defines the format, schema, and ownership of `.levers.toml` — a per-project living config that declares the policy-level shape of a development pipeline in a form both humans and tools can read reliably.
 
 Companion reference: [reference.md](./reference.md) enumerates the full tradeoff space behind each lever. This spec is the *encoding* — `reference.md` is the *rationale*.
 
@@ -16,35 +16,38 @@ Tools and skills route behavior based on project policy: "do migration planning 
 
 - **Not a product description** — that's `PRODUCT.md`.
 - **Not a how-to guide for agents** — that's `CLAUDE.md`.
-- **Not a decision log** — `.levers.yml` captures the *current value*; the *why* of a lever choice goes in the commit message that flips it.
+- **Not a decision log** — `.levers.toml` captures the *current value*; the *why* of a lever choice goes in the commit message that flips it.
 - **Not aspirational** — declare what is true today, not what will be true after the next milestone. Update on transition, not before.
 - **Not a superset of [reference.md](./reference.md)** — only includes levers that route tool behavior and can't be inferred. Observable levers (greenfield/brownfield, contributor count) stay inferred by the consumers that care.
 
-## Format: flat YAML
+## Format: flat TOML
 
-```yaml
-# .levers.yml
-lifecycle_stage: pre_launch
-team_mode: solo
-ci_gate: gates_merge
+```toml
+# .levers.toml
+lifecycle_stage = "pre_launch"
+team_mode = "solo"
+ci_gate = "gates_merge"
+ac_graders = 1
 # ...
 ```
 
-One key per declared lever, value is a strict enum string. No nesting, no prose body — rationale belongs in the commit message. The file is YAML so any parser (`yq`, Python's `pyyaml`, etc.) reads it without custom code.
+One key per declared lever; the value is a strict enum value. Text values are quoted; levers whose values are whole numbers (`ac_graders`, the numeric steps of `ci_retry`) take them bare, and the type must match: `ac_graders = "1"` fails validation. No nesting apart from the `[modes]` tables (see [Modes](#modes)), no prose body — rationale belongs in the commit message. The file is TOML so any TOML parser reads it without custom code.
 
-Comments are preserved on roundtrip when written via `levers set` / `levers init` (uses `ruamel.yaml`), so users can keep inline notes above keys without the tool stomping them.
+Comments and key order are preserved when written via `levers set` / `levers init` / `levers mode` (which edit the file in place with `toml_edit`), so users can keep notes above keys without the tool stomping them. A lever the file doesn't have yet is written beside its neighbours in schema order.
+
+Earlier versions used YAML (`.levers.yml`). levers no longer reads it, and says so when it finds one; see the README for rewriting a file by hand.
 
 ## Location
 
-`.levers.yml` lives at the repo root. In a monorepo, the root file is still there, plus one `.levers.yml` per package directory (`apps/mobile/.levers.yml`, `packages/shared/.levers.yml`, etc.).
+`.levers.toml` lives at the repo root. In a monorepo, the root file is still there, plus one `.levers.toml` per package directory (`apps/mobile/.levers.toml`, `packages/shared/.levers.toml`, etc.).
 
-Any of those folders may keep the file at `.config/levers.yml` instead, beside its other per-tool settings. Wherever levers looks for a folder's file, it uses `<folder>/.config/levers.yml` if that exists, else `<folder>/.levers.yml`. The `.config/levers.yml` file configures the folder that holds `.config`, not `.config` itself, so a package's role is the same in either place. A folder holding both files is an error naming both: keep one. `levers init` writes `.levers.yml` unless the folder already uses `.config/levers.yml`; `levers init --at .config/levers.yml` starts one there.
+Any of those folders may keep the file at `.config/levers.toml` instead, beside its other per-tool settings. Wherever levers looks for a folder's file, it uses `<folder>/.config/levers.toml` if that exists, else `<folder>/.levers.toml`. The `.config/levers.toml` file configures the folder that holds `.config`, not `.config` itself, so a package's role is the same in either place. A folder holding both files is an error naming both: keep one. `levers init` writes `.levers.toml` unless the folder already uses `.config/levers.toml`; `levers init --at .config/levers.toml` starts one there.
 
-Everywhere else this spec says `.levers.yml`, read "the folder's levers file, in either place."
+Everywhere else this spec says `.levers.toml`, read "the folder's levers file, in either place."
 
 ## Ownership
 
-**Human-maintained. Tools should not write to it without explicit instruction.** This is deliberate: a tool that routes on `.levers.yml` values shouldn't also be able to flip them silently. Same rule as `CLAUDE.md`.
+**Human-maintained. Tools should not write to it without explicit instruction.** This is deliberate: a tool that routes on `.levers.toml` values shouldn't also be able to flip them silently. Same rule as `CLAUDE.md`.
 
 `levers set` / `levers init` are explicit, user-invoked writes — fine. Anything else (a skill auto-mutating values based on observed state) is not.
 
@@ -60,12 +63,12 @@ Every lever flip says why in the commit message that makes it. Without that rati
 
 All keys required for their role (single / root / package) unless noted. Values are strict enums — unknown values fail validation. A project that doesn't have a confident answer should pick the closest enum and say why in the commit message that sets it.
 
-Source of truth: [`schema.yml`](../schema.yml). The tables below are kept in sync by hand; if they drift, `schema.yml` wins.
+Source of truth: [`schema.toml`](../schema.toml), built into the `levers` binary. The tables below are kept in sync by hand; if they drift, `schema.toml` wins.
 
 Every lever has a **scope** attribute — one of `repo`, `package`, or `either`:
 
-- **`repo`** — declared only at the root `.levers.yml`. These describe how humans and tools operate on the whole repo (team shape, collaboration rules, branch model). Declaring a `repo`-scoped key at a package fails validation.
-- **`package`** — declared only at per-package `.levers.yml` files in monorepos. These describe properties that vary per deliverable (lifecycle stage, release model, versioning). Declaring a `package`-scoped key at root fails validation. In a single-repo setup, the repo *is* the only package, and `package`-scoped keys are declared at the root file (validated under `--role single`).
+- **`repo`** — declared only at the root `.levers.toml`. These describe how humans and tools operate on the whole repo (team shape, collaboration rules, branch model). Declaring a `repo`-scoped key at a package fails validation.
+- **`package`** — declared only at per-package `.levers.toml` files in monorepos. These describe properties that vary per deliverable (lifecycle stage, release model, versioning). Declaring a `package`-scoped key at root fails validation. In a single-repo setup, the repo *is* the only package, and `package`-scoped keys are declared at the root file (validated under `--role single`).
 - **`either`** — may be declared at root with a project-wide default, and optionally overridden per-package. A supported scope for levers that often apply repo-wide but sometimes need local override. **No lever currently uses `either`** — per-package overrides were judged not worth the overhead. The mechanism remains available for reintroducing an overridable lever later.
 
 See [Monorepo layout](#monorepo-layout) for how these resolve via `levers get`.
@@ -92,7 +95,7 @@ See [Monorepo layout](#monorepo-layout) for how these resolve via `levers get`.
 | Key | Scope | Values |
 |---|---|---|
 | `test_automation` | `package` | `off` \| `on` |
-| `test_coverage` | `package` | `off` \| `on` (enabled only when `test_automation: on`; otherwise reads as `off`) |
+| `test_coverage` | `package` | `off` \| `on` (enabled only when `test_automation = "on"`; otherwise reads as `off`) |
 | `manual_qa_capture` | `repo` | `off` \| `on` |
 | `verification_strategy` | `repo` | `none` \| `per_ticket` \| `per_feature` \| `per_epic` |
 
@@ -109,7 +112,7 @@ See [Monorepo layout](#monorepo-layout) for how these resolve via `levers get`.
 | `code_review` | `repo` | `none` \| `advisory` \| `apply` |
 | `code_review_concurrency` | `repo` | `series` \| `parallel` |
 | `ci_gate` | `repo` | `none` \| `advisory` \| `gates_merge` |
-| `ci_retry` | `repo` | `off` \| `1` \| `2` \| `3` \| `until_fixed` (enabled only when `ci_gate: gates_merge`; otherwise reads as `off`) |
+| `ci_retry` | `repo` | `off` \| `1` \| `2` \| `3` \| `until_fixed` (enabled only when `ci_gate = "gates_merge"`; otherwise reads as `off`) |
 
 ### Version control & PRs
 
@@ -155,7 +158,7 @@ See [Monorepo layout](#monorepo-layout) for how these resolve via `levers get`.
 
 ## Monorepo layout
 
-A monorepo has a root `.levers.yml` plus one `.levers.yml` per package. A single-repo setup carries everything in the root file (`repo` + `package` + `either`).
+A monorepo has a root `.levers.toml` plus one `.levers.toml` per package. A single-repo setup carries everything in the root file (`repo` + `package` + `either`).
 
 **Validator roles:**
 
@@ -167,17 +170,18 @@ A monorepo has a root `.levers.yml` plus one `.levers.yml` per package. A single
 
 ```bash
 levers get <key> --at <path>             # single raw value (no fences)
-levers get --at <path>                   # full merged view, YAML with provenance header
+levers get --at <path>                   # full merged view, TOML with provenance header
+levers get --at <path> --format json     # the same view as JSON, keys sorted
 levers get --at <path> --keys k1,k2      # narrow to a key list
 ```
 
 Which:
 
-1. Loads the root levers file (`.config/levers.yml` or `.levers.yml` — see [Location](#location)).
+1. Loads the root levers file (`.config/levers.toml` or `.levers.toml` — see [Location](#location)).
 2. Finds the nearest-ancestor package levers file (stopping at repo root; excluding root itself).
 3. Merges: start with root; overlay package. `either` values override; `package` keys live only in the package file; `repo` keys only at root.
 4. Overlays the active **mode** (if any — see [Modes](#modes)).
-5. Narrows to the requested key list (if any) and emits YAML or a single raw value.
+5. Narrows to the requested key list (if any) and emits TOML, JSON, or a single raw value.
 
 Consumers never traverse or merge themselves. The key list passed to `levers get` serves as an auditable declaration of which levers drive the consumer's behavior.
 
@@ -185,7 +189,7 @@ Reads are always inheritance-aware. Writes (`levers set`) are file-local: writes
 
 **Cross-package changes** — when a ticket or commit touches files in multiple packages, use `levers detect-packages <paths...>` to enumerate the affected packages. Prefer per-package splitting; when a merged view is unavoidable (e.g., unattended automation), `levers merge-strictest <paths...>` returns the strictest value per lever per the rules below.
 
-**Single-repo fallback** — on a repo that has no per-package `.levers.yml` files, `levers get` returns the root values unchanged. Adoption is package-by-package — a half-configured monorepo still works.
+**Single-repo fallback** — on a repo that has no per-package `.levers.toml` files, `levers get` returns the root values unchanged. Adoption is package-by-package — a half-configured monorepo still works.
 
 ### Strictest-wins merge
 
@@ -219,31 +223,33 @@ When all paths agree on a value, the strictness check is bypassed even for lever
 
 ## Modes
 
-A **mode** is a named, temporary overlay on `.levers.yml`. Activating one shifts the values `levers get` returns without editing the underlying lever lines; clearing it restores the declared truth. Use case: flip into `prototype` for a throwaway spike, then clear when done.
+A **mode** is a named, temporary overlay on `.levers.toml`. Activating one shifts the values `levers get` returns without editing the underlying lever lines; clearing it restores the declared truth. Use case: flip into `prototype` for a throwaway spike, then clear when done.
 
 ### Storage
 
-Two reserved top-level keys in the root `.levers.yml`:
+Two reserved top-level keys in the root `.levers.toml`:
 
-```yaml
-# .levers.yml
-mode: prototype          # active mode name, empty/absent = no mode
+```toml
+# .levers.toml
+mode = "prototype"       # active mode name; "" or absent = no mode
 
-modes:                   # mode definitions (project-owned data)
-  prototype:
-    label: Prototype
-    description: Throwaway / spike work — testing & review off.
-    overrides:
-      ci_gate: none
-      code_review: none
-      doc_sync: none
-      # ...
+# ...declared lever values, as usual...
+lifecycle_stage = "pre_launch"
 
-# ...declared lever values follow, as usual...
-lifecycle_stage: pre_launch
+# Mode definitions (project-owned data). Tables come after the plain keys:
+# in TOML, every key after a [table] header belongs to that table.
+[modes.prototype]
+label = "Prototype"
+description = "Throwaway / spike work — testing & review off."
+
+[modes.prototype.overrides]
+ci_gate = "none"
+code_review = "none"
+doc_sync = "none"
+# ...
 ```
 
-Both keys are **root-only** — declaring them in a per-package `.levers.yml` fails validation. (Modes are a session-wide overlay; a per-package mode would create resolution ambiguity.) The flat-value rule for lever entries still applies; `mode:` and `modes:` are reserved schema-level blocks, not lever values.
+Both keys are **root-only** — declaring them in a per-package `.levers.toml` fails validation. (Modes are a session-wide overlay; a per-package mode would create resolution ambiguity.) The flat-value rule for lever entries still applies; `mode` and `[modes]` are reserved schema-level keys, not lever values.
 
 ### Built-in vs project-owned
 
@@ -253,11 +259,11 @@ There is no built-in mode registry. Modes are project data: `levers init` seeds 
 - Optional fields: `label`, `description`. Unknown fields are validation errors.
 - Every override key must be a known non-reserved lever; every override value must be in that lever's enum.
 
-Source of truth for the shape lives in [`schema.yml`](../schema.yml) under `mode_schema:`.
+Source of truth for the shape lives in [`schema.toml`](../schema.toml) under `[mode_schema]`.
 
 ### Resolution
 
-`levers get` applies the overlay between the package merge and the disabled-default pass: root → package → **mode overlay** → `disabled_defaults`. The reserved `mode:` / `modes:` keys are stripped from the emitted view (they're plumbing, not levers). The provenance header gains a `# Mode:` line; `--no-mode` bypasses the overlay for inspection.
+`levers get` applies the overlay between the package merge and the disabled-default pass: root → package → **mode overlay** → `disabled_defaults`. The reserved `mode` / `modes` keys are stripped from the emitted view (they're plumbing, not levers). The provenance header gains a `# Mode:` line; `--no-mode` bypasses the overlay for inspection.
 
 For the single-value form, `levers get <key>` emits a one-line **stderr** note when a mode is masking the declared value (so piped stdout stays clean):
 
@@ -271,8 +277,8 @@ note: ci_gate=none from mode 'prototype' (declared: gates_merge)
 
 ```bash
 levers mode                       # show active mode + overrides applied
-levers mode set <name>            # activate (writes `mode:` to root)
-levers mode clear                 # deactivate (writes `mode:` empty)
+levers mode set <name>            # activate (writes `mode = "<name>"` to root)
+levers mode clear                 # deactivate (writes `mode = ""`)
 levers mode list                  # enumerate modes defined in this project
 levers get [...] --no-mode        # bypass the overlay
 ```
@@ -281,15 +287,15 @@ levers get [...] --no-mode        # bypass the overlay
 
 ### Migration
 
-Projects predating modes won't have a `modes:` block. Copy the default block from [`templates/single.yml`](../templates/single.yml) (or [`templates/root.yml`](../templates/root.yml) for monorepo root files) into your `.levers.yml`. There is no automated migration command.
+Projects predating modes won't have `[modes]` tables. Copy the default tables from [`templates/single.toml`](../templates/single.toml) (or [`templates/root.toml`](../templates/root.toml) for monorepo root files) to the end of your `.levers.toml`. There is no automated migration command.
 
 ## Templates
 
-Three starters depending on the repo shape:
+Three starters depending on the repo shape, built into the binary:
 
-- [`templates/single.yml`](../templates/single.yml) — **single-repo projects.** All keys in one file. `levers init` (default `--role single`) copies this.
-- [`templates/root.yml`](../templates/root.yml) — **monorepo root.** All `repo` keys (every operational lever). `levers init --role root` copies this.
-- [`templates/package.yml`](../templates/package.yml) — **per-package in a monorepo.** `package` keys only (lifecycle, release, versioning). `levers init --role package --at <path>` copies this once per detected package.
+- [`templates/single.toml`](../templates/single.toml) — **single-repo projects.** All keys in one file. `levers init` (default `--role single`) copies this.
+- [`templates/root.toml`](../templates/root.toml) — **monorepo root.** All `repo` keys (every operational lever). `levers init --role root` copies this.
+- [`templates/package.toml`](../templates/package.toml) — **per-package in a monorepo.** `package` keys only (lifecycle, release, versioning). `levers init --role package --at <path>` copies this once per detected package.
 
 ## Drift detection
 
@@ -309,26 +315,27 @@ levers audit --strict         # exit non-zero on any warning (for CI)
 ```bash
 levers validate                                  # default role=single
 levers validate --role root                      # monorepo root
-levers validate --role package apps/mobile/.levers.yml
+levers validate --role package apps/mobile/.levers.toml
 ```
 
-- Parses the YAML (fails on malformed input).
+- Parses the TOML (fails on malformed input).
 - Checks every required key is present for the role.
 - Checks every value is in the allowed enum.
 - Checks no forbidden-for-role keys appear (e.g., `package`-scoped keys in `--role root`).
 - Emits actionable error messages.
 
-The allowed-enum data lives in [`schema.yml`](../schema.yml) — canonical source of truth for both `validate` and `list-enums`.
+The allowed-enum data lives in [`schema.toml`](../schema.toml) — canonical source of truth for both `validate` and `list-enums`.
 
 ## Listing the schema
 
-`levers list-enums` reads `schema.yml` and emits the allowed enum values, grouped by category, with scope annotations. Useful when interviewing a user about lever choices or scripting a prompt.
+`levers list-enums` reads the built-in schema and emits the allowed enum values, grouped by category, with scope annotations. Useful when interviewing a user about lever choices or scripting a prompt.
 
 ```bash
 levers list-enums                       # all keys, grouped by category
 levers list-enums --key ci_gate         # one key
 levers list-enums --role root           # filter to keys valid at root
-levers list-enums --format yaml         # `key: [v1, v2, v3]` format
+levers list-enums --format toml         # `key = ["v1", "v2"]` lines
+levers list-enums --format json         # `{"key": ["v1", "v2"]}`
 ```
 
 The self-consistency guarantee — every value emitted for every key validates under `levers validate` — is a hard property of the schema-driven design (same source).
@@ -337,26 +344,26 @@ The self-consistency guarantee — every value emitted for every key validates u
 
 ## FAQ
 
-### Why does the active mode live in `.levers.yml` instead of a sidecar file?
+### Why does the active mode live in `.levers.toml` instead of a sidecar file?
 
-Two reasons. **Single source of truth** — every per-project knob this tool reads lives in one file, which keeps the discovery story (one file, one schema, one validator) clean. **Visibility** — a mode flip is a normal git-tracked diff, which is exactly the same surface that lifts mode policy out of "invisible local state" and into "we deliberately are in prototype mode right now." A `~/.leversrc`-style user-global file was considered and rejected for the inverse reason: it would silently let one teammate's checkout behave differently from another's, which is precisely the failure mode `.levers.yml` exists to prevent.
+Two reasons. **Single source of truth** — every per-project knob this tool reads lives in one file, which keeps the discovery story (one file, one schema, one validator) clean. **Visibility** — a mode flip is a normal git-tracked diff, which is exactly the same surface that lifts mode policy out of "invisible local state" and into "we deliberately are in prototype mode right now." A `~/.leversrc`-style user-global file was considered and rejected for the inverse reason: it would silently let one teammate's checkout behave differently from another's, which is precisely the failure mode `.levers.toml` exists to prevent.
 
-### Why a separate `.levers.yml` instead of folding into `CLAUDE.md`?
+### Why a separate `.levers.toml` instead of folding into `CLAUDE.md`?
 
 `CLAUDE.md` is auto-loaded by Claude Code at session start, which is convenient. But it's also explicitly "agent conventions, kept small — no product detail." Project policy levers aren't agent conventions; folding them in blows past the discipline that keeps `CLAUDE.md` useful.
 
 The decisive points:
 
-- **Parseability.** `.levers.yml` validates cleanly with a static enum list. Lever values embedded in free-form `CLAUDE.md` prose would require LLM parsing — no reliable `validate`, no reliable drift detection.
-- **Invisible dependencies.** A tool that reads `.levers.yml` declares that dependency explicitly. A tool that "reads `CLAUDE.md` because it's always loaded" has an implicit dependency that's harder to audit and change.
+- **Parseability.** `.levers.toml` validates cleanly with a static enum list. Lever values embedded in free-form `CLAUDE.md` prose would require LLM parsing — no reliable `validate`, no reliable drift detection.
+- **Invisible dependencies.** A tool that reads `.levers.toml` declares that dependency explicitly. A tool that "reads `CLAUDE.md` because it's always loaded" has an implicit dependency that's harder to audit and change.
 - **Mixed update cadences.** Coding conventions are stable; lever values flip on lifecycle transitions. One file with two cadences muddies git history and the rationale its commit messages carry.
 - **Accidental flips.** A human editing `CLAUDE.md` for a convention tweak can inadvertently touch a lever line. Separate files isolate the risk.
 
-`CLAUDE.md` can carry a one-line pointer ("Policy levers are in `.levers.yml`") so agents discover the dependency without bloating `CLAUDE.md` or losing the validator.
+`CLAUDE.md` can carry a one-line pointer ("Policy levers are in `.levers.toml`") so agents discover the dependency without bloating `CLAUDE.md` or losing the validator.
 
 ### Why isn't this just prose in a doc?
 
-`.levers.yml` captures the *current value* of each lever; the *why* of a choice — its context, options and consequences — goes in the commit message that flips it. Deriving the current state from prose or history would mean scanning for the latest statement per lever — fragile and slow.
+`.levers.toml` captures the *current value* of each lever; the *why* of a choice — its context, options and consequences — goes in the commit message that flips it. Deriving the current state from prose or history would mean scanning for the latest statement per lever — fragile and slow.
 
 ### Why strict enums instead of free-form strings?
 
@@ -368,14 +375,14 @@ The cost of enum rigidity — real projects that don't fit — is handled by the
 
 Pick the closest value and explain the deviation in the commit message that sets it. The validator's enum list is the "paved road"; the commit message is the escape valve.
 
-### Does every project need `.levers.yml`?
+### Does every project need `.levers.toml`?
 
 Yes, any project that consumer tools touch should have one. The defaults are chosen so that a solo greenfield prototype can accept them wholesale without meaningful thought — the file exists to lock in the assumptions, not to force decisions that aren't needed yet. Projects that opt out of the tooling entirely don't need it.
 
-### Can a tool write to `.levers.yml`?
+### Can a tool write to `.levers.toml`?
 
 Only via explicit user invocation (`levers set`, `levers init`). Same rule as `CLAUDE.md`: a tool that routes on lever values shouldn't also flip them autonomously — the resulting feedback loop ("tool decides to change policy so its own behavior changes") is dangerous. Tools surface drift via `levers audit`; humans decide what to update.
 
 ### What if I have a prose body in an old `LEVERS.md` file?
 
-Migrate the format hand: the YAML keys/values move to `.levers.yml`, and the rationale prose goes in the migration commit's message (one paragraph per non-default choice). The new format deliberately drops the prose body — the rationale belongs in git history, beside the change it explains, not duplicated in the file.
+Migrate the format by hand: the keys/values move to `.levers.toml`, and the rationale prose goes in the migration commit's message (one paragraph per non-default choice). The new format deliberately drops the prose body — the rationale belongs in git history, beside the change it explains, not duplicated in the file.

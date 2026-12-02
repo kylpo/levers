@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# install.sh — symlink the `levers` script onto PATH.
+# install.sh — build the `levers` binary and put it on PATH.
 #
 # Usage:
-#   bash install.sh                    # symlinks into ~/.local/bin
-#   bash install.sh --prefix <dir>     # symlinks into <dir>
-#   bash install.sh --force            # overwrite an existing non-symlink at the target
+#   bash install.sh                    # installs into ~/.local/bin
+#   bash install.sh --prefix <dir>     # installs into <dir>
+#   bash install.sh --force            # overwrite a file at the target that isn't levers
 #
-# The symlink points at this clone's `levers` script. Updates land via
-# `git pull` automatically — no re-install needed.
+# Builds a release binary with cargo and copies it to <prefix>/levers.
+# After `git pull`, run it again to pick up changes.
 
 set -euo pipefail
 
@@ -25,7 +25,7 @@ while [[ $# -gt 0 ]]; do
         --force)
             FORCE=1; shift ;;
         -h|--help)
-            sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         *)
@@ -35,41 +35,37 @@ while [[ $# -gt 0 ]]; do
 done
 
 REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-SOURCE="${REPO_DIR}/levers"
 TARGET="${PREFIX}/levers"
 
-if [[ ! -x "$SOURCE" ]]; then
-    echo "error: $SOURCE is not executable (or missing)" >&2
+if ! command -v cargo >/dev/null 2>&1; then
+    echo "error: \`cargo\` not found on PATH — install Rust: https://rustup.rs" >&2
     exit 2
 fi
 
-if ! command -v uv >/dev/null 2>&1; then
-    echo "warning: \`uv\` not found on PATH — the levers script will fail at runtime." >&2
-    echo "         install uv: https://docs.astral.sh/uv/" >&2
-fi
+cargo build --release --locked --manifest-path "${REPO_DIR}/Cargo.toml"
+BUILT="${REPO_DIR}/target/release/levers"
 
 mkdir -p "$PREFIX"
 
+# Replace an earlier install (a levers binary, or the old script's symlink)
+# without asking; anything else needs --force.
 if [[ -e "$TARGET" || -L "$TARGET" ]]; then
     if [[ -L "$TARGET" ]]; then
-        existing="$(readlink "$TARGET")"
-        if [[ "$existing" == "$SOURCE" ]]; then
-            echo "ok: $TARGET already points at $SOURCE"
-            exit 0
-        fi
-        echo "info: replacing existing symlink $TARGET (was → $existing)"
-        rm "$TARGET"
+        echo "info: replacing symlink $TARGET (was → $(readlink "$TARGET"))"
+    elif "$TARGET" --version 2>/dev/null | grep -q '^levers '; then
+        :
     elif [[ "$FORCE" -eq 1 ]]; then
-        echo "info: --force given; removing existing file at $TARGET"
-        rm "$TARGET"
+        echo "info: --force given; replacing $TARGET"
     else
-        echo "error: $TARGET exists and is not a symlink. Pass --force to overwrite." >&2
+        echo "error: $TARGET exists and isn't levers. Pass --force to overwrite." >&2
         exit 1
     fi
+    rm -f "$TARGET"
 fi
 
-ln -s "$SOURCE" "$TARGET"
-echo "ok: linked $TARGET → $SOURCE"
+cp "$BUILT" "$TARGET"
+chmod 755 "$TARGET"
+echo "ok: installed $("$TARGET" --version) at $TARGET"
 
 case ":$PATH:" in
     *":$PREFIX:"*) ;;

@@ -1,6 +1,5 @@
 //! levers — manage levers.toml configuration files.
 
-
 mod cmd;
 mod discovery;
 mod doc;
@@ -21,6 +20,7 @@ use crate::schema::Role;
 #[command(
     name = "levers",
     version,
+    arg_required_else_help = true,
     about = "Manage levers.toml — per-project policy configuration."
 )]
 struct Cli {

@@ -17,7 +17,7 @@ set -uo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
-[ -f .levers.yml ] || exit 0
+[ -f .levers.toml ] || [ -f .config/levers.toml ] || exit 0
 
 if ! command -v levers >/dev/null 2>&1; then
     echo "pre-push: levers not installed — skipping levers checks"

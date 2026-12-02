@@ -4,12 +4,12 @@
 
 A small file format and CLI for encoding the *policy-level shape* of a software project — the answers to "do we wait for CI?", "must `main` be always-deployable?", "is `agent_auto_merge` allowed here?" — in a checked-in file that tools and humans can both read reliably.
 
-```yaml
-# .levers.yml
-lifecycle_stage: pre_launch
-team_mode: solo
-ci_gate: gates_merge
-release_model: continuous
+```toml
+# .levers.toml
+lifecycle_stage = "pre_launch"
+team_mode = "solo"
+ci_gate = "gates_merge"
+release_model = "continuous"
 # ...
 ```
 
@@ -17,7 +17,7 @@ release_model: continuous
 
 Tools and skills route behavior on project policy. Without a canonical encoding those answers get either hardcoded (defaults), re-derived from repo state each invocation, or re-asked of the user. Each option is worse than the others.
 
-`.levers.yml` makes policy:
+`.levers.toml` makes policy:
 
 - **Explicit** — declared, not inferred.
 - **Auditable** — git-diffable transitions, each flip's reason in the commit message that makes it.
@@ -30,11 +30,15 @@ git clone https://github.com/kylpo/levers ~/github/levers
 bash ~/github/levers/install.sh
 ```
 
-This symlinks `~/.local/bin/levers` to the script in the clone. Updates land via `git pull` automatically — no re-install needed. Use `--prefix <dir>` to install elsewhere.
+This builds a release binary with `cargo` and copies it to `~/.local/bin/levers`. Use `--prefix <dir>` to install elsewhere. After `git pull`, run `install.sh` again to pick up changes.
 
-The CLI is a single-file Python script with [PEP 723](https://peps.python.org/pep-0723/) inline dependencies, run via [`uv`](https://docs.astral.sh/uv/) — no separate `pip install` step, no virtualenv to manage.
+Or install straight from GitHub without a clone:
 
-Requirements: Python ≥ 3.12 and `uv` on `PATH`.
+```bash
+cargo install --locked --git https://github.com/kylpo/levers levers
+```
+
+Requirements: a Rust toolchain ([rustup](https://rustup.rs)) to build, and `git` on `PATH` for `levers audit`. The binary carries its schema and templates; nothing else is needed at runtime.
 
 ## Quickstart
 
@@ -54,18 +58,18 @@ levers get ci_gate                           # → gates_merge
 # Listing the schema (for prompts, interviews, scripting)
 levers list-enums                            # all keys, grouped by category
 levers list-enums --key ci_gate              # one key
-levers list-enums --role root --format yaml  # filter + machine-readable
+levers list-enums --role root --format json  # filter + machine-readable (or --format toml)
 
 # Drift detection
 levers audit                                 # warn on declared-vs-observed mismatch
 levers audit --strict                        # exit 1 on any warning (for CI)
 ```
 
-The interactive editor (`levers init`, `levers set` with no args) binds: ↑/↓ to select a row, ←/→ to cycle the selected lever through its enum, ENTER to save, ESC (or Ctrl-C) to cancel. Comments and ordering survive round-trips. When stdin isn't a TTY, `init` falls back to writing the template verbatim and `set` requires `<key> <value>`.
+The interactive editor (`levers init`, `levers set` with no args) binds: ↑/↓ to select a row, ←/→ to cycle the selected lever through its enum, ENTER to save, ESC, `q` or Ctrl-C to cancel. Comments and ordering survive round-trips. When stdin isn't a TTY, `init` falls back to writing the template verbatim and `set` requires `<key> <value>`.
 
 ## Monorepos
 
-A monorepo has a root `.levers.yml` plus one `.levers.yml` per package. Any of these folders can keep the file at `.config/levers.yml` instead; levers prefers that path and treats a folder holding both as an error. Start one there with `levers init --at .config/levers.yml`. Every operational lever is repo-wide and lives at root (`team_mode`, `branch_strategy`, `ci_gate`, …); only package-scoped levers (`lifecycle_stage`, `release_model`) live in each package. (The `either` scope — a root default with optional per-package override — is still supported but currently unused.)
+A monorepo has a root `.levers.toml` plus one `.levers.toml` per package. Any of these folders can keep the file at `.config/levers.toml` instead; levers prefers that path and treats a folder holding both as an error. Start one there with `levers init --at .config/levers.toml`. Every operational lever is repo-wide and lives at root (`team_mode`, `branch_strategy`, `ci_gate`, …); only package-scoped levers (`lifecycle_stage`, `release_model`) live in each package. (The `either` scope — a root default with optional per-package override — is still supported but currently unused.)
 
 ```bash
 levers init --role root                       # root file (repo-wide policy)
@@ -73,7 +77,7 @@ levers init --role package --at apps/mobile   # per-package file (one per delive
 
 # Effective value(s) at any path (root + nearest-ancestor package, merged)
 levers get ci_gate --at apps/mobile/src       # single raw value
-levers get --at apps/mobile/src               # all keys, YAML with provenance header
+levers get --at apps/mobile/src               # all keys, TOML with provenance header (--format json for JSON)
 
 # Cross-package change set
 levers detect-packages apps/mobile/x.swift packages/shared/y.swift
@@ -136,12 +140,23 @@ So it's:
 
 </details>
 
+## Moving from `.levers.yml`
+
+Earlier versions of levers read YAML. This version reads only TOML, and says so when it finds an old `.levers.yml` or `.config/levers.yml`. Rewrite the file as `.levers.toml` (or `.config/levers.toml`) by hand:
+
+- `key: value` becomes `key = "value"`; whole numbers stay bare (`ac_graders = 1`).
+- An empty `mode:` becomes `mode = ""`.
+- The `modes:` block becomes `[modes.<name>]` and `[modes.<name>.overrides]` tables, and moves to the end of the file: in TOML every key after a table header belongs to that table.
+- Comments carry over unchanged.
+
+The templates in [templates/](./templates/) show the result. Check it with `levers validate`, and compare `levers get --format json` before and after.
+
 ## Documentation
 
-- [docs/spec.md](./docs/spec.md) — `.levers.yml` format, schema, monorepo resolution, validation, FAQ.
+- [docs/spec.md](./docs/spec.md) — levers file format, schema, monorepo resolution, validation, FAQ.
 - [docs/reference.md](./docs/reference.md) — full pipeline-lever tradeoff space (the *rationale* behind every lever).
 - [docs/drift.md](./docs/drift.md) — what `levers audit` checks, when each check fires, what to do about it.
-- [schema.yml](./schema.yml) — single source of truth for keys, scopes, allowed values, and strictness orderings.
+- [schema.toml](./schema.toml) — single source of truth for keys, scopes, allowed values, and strictness orderings. Built into the binary.
 
 ## License
 
