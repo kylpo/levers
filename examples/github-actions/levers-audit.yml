@@ -35,13 +35,18 @@ jobs:
           fetch-depth: 0
 
       # levers is a Rust binary. GitHub's Ubuntu runners include a Rust
-      # toolchain; cache the installed binary so later runs skip the build.
+      # toolchain; cache the installed binary, keyed on levers' latest
+      # commit, so later runs skip the build until levers changes.
+      - name: Find the levers commit
+        id: levers-rev
+        run: echo "rev=$(git ls-remote https://github.com/kylpo/levers.git HEAD | cut -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Cache levers
         id: cache-levers
         uses: actions/cache@v4
         with:
           path: ~/.cargo/bin/levers
-          key: levers-${{ runner.os }}-v1
+          key: levers-${{ runner.os }}-${{ steps.levers-rev.outputs.rev }}
 
       - name: Install levers
         if: steps.cache-levers.outputs.cache-hit != 'true'
