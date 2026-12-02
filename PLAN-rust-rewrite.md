@@ -125,10 +125,12 @@ Branch: `rust-rewrite`. Each phase ends with the Rust tests passing.
 - Done, ahead of Phase 2: `list-enums`, since it needs only the schema. `--format toml` prints `key = [values]` under `# Category` lines; `--format json` prints `{key: [values]}`.
 - Done: `tests/reference.rs` replays `tests/reference/` against the binary. A case runs once every command it uses is listed in its `PORTED` constant; add each command there as it's ported. `LEVERS_REFERENCE_ALL=1 cargo test --test reference -- --nocapture` runs every case, to show what's left.
 
-**2. Read-only commands**
-- `discovery.rs`, `doc.rs` (reading), `resolve.rs`, `output.rs`.
-- `validate` (one file, and the whole-tree walk with role inference), `list-enums`, `get`, `merge-strictest`, `detect-packages`, and `mode` / `mode list`.
-- Port the matching tests from `tests/test_cli.py` and `tests/test_modes.py`, using TOML fixtures. Check them against `tests/reference/`.
+**2. Read-only commands — done**
+- Done: `discovery.rs`, `doc.rs` (reading), `resolve.rs`, `output.rs`.
+- Done: `validate` (one file, and the whole-tree walk with role inference), `get`, `merge-strictest`, `detect-packages`, and `mode` / `mode list`.
+- Done: all 76 reference cases that use only these commands pass. The other `get` and `mode` cases run `levers set` or `mode set` in their setup, so the stage-profile and mode-overlay paths are first checked against Python in Phase 3.
+- Done: `tests/cli.rs` covers what the reference can't: the TOML full view and its header, `--keys` order, the old-YAML hint, a text value for a numeric lever, TOML syntax errors, `list-enums --format toml|json`, and `--format yaml` being gone.
+- Note: the full TOML view lists levers in schema order, then any keys the schema doesn't know; with `--keys`, in that list's order. JSON stays sorted by key, as in Python.
 
 **3. Writing**
 - Writing in schema order in `doc.rs`.

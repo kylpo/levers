@@ -1,6 +1,10 @@
 //! One module per command. Each returns the process exit code.
 
+pub mod detect;
+pub mod get;
 pub mod list_enums;
+pub mod mode;
+pub mod validate;
 
 use std::process::ExitCode;
 

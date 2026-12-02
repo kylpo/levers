@@ -15,12 +15,20 @@ use std::process::{Command, Stdio};
 use serde_json::Value as Json;
 
 /// Commands the Rust binary implements so far. Grows each phase.
-const PORTED: &[&str] = &["list-enums"];
+const PORTED: &[&str] = &[
+    "list-enums",
+    "validate",
+    "get",
+    "merge-strictest",
+    "detect-packages",
+    "mode",
+    "mode list",
+];
 
 /// Cases whose recorded result is known not to carry over, by "group/name".
 const EXPECTED_DIFFERENCES: &[(&str, &str)] = &[(
     "mode/no modes block",
-    "the hint points at templates/ on disk; the Rust binary builds its templates in",
+    "Python points at templates/ on disk; Rust builds its templates in, so it points at `levers init` instead",
 )];
 
 const BIN: &str = env!("CARGO_BIN_EXE_levers");
@@ -188,12 +196,22 @@ fn apply_step(repo: &Path, step: &Json) -> Result<(), String> {
     Ok(())
 }
 
+/// The command an argument list runs: `mode set` and the like for `mode`'s
+/// subcommands, else the first argument.
+fn command_name(args: &Json) -> String {
+    let first = args[0].as_str().unwrap();
+    match args.get(1).and_then(Json::as_str) {
+        Some(sub @ ("set" | "clear" | "list")) if first == "mode" => format!("mode {sub}"),
+        _ => first.to_string(),
+    }
+}
+
 /// Every `levers` command a case runs, in setup and under test.
 fn commands_used(case: &Json) -> Vec<String> {
-    let mut out = vec![case["args"][0].as_str().unwrap().to_string()];
+    let mut out = vec![command_name(&case["args"])];
     for step in case["setup"].as_array().unwrap() {
         if let Some(args) = step.get("levers") {
-            out.push(args[0].as_str().unwrap().to_string());
+            out.push(command_name(args));
         }
     }
     out

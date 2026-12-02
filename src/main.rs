@@ -5,6 +5,10 @@
 #![allow(dead_code)]
 
 mod cmd;
+mod discovery;
+mod doc;
+mod output;
+mod resolve;
 mod schema;
 mod value;
 
@@ -206,13 +210,41 @@ fn main() -> ExitCode {
         Command::ListEnums { key, role, format } => {
             cmd::list_enums::run(key.as_deref(), role.map(Role::from), format)
         }
-        Command::Validate { .. } => cmd::not_yet("validate"),
-        Command::Get { .. } => cmd::not_yet("get"),
+        Command::Validate { path, role } => {
+            cmd::validate::run(path.as_deref(), role.map(Role::from))
+        }
+        Command::Get {
+            key,
+            at,
+            keys,
+            format,
+            repo_root,
+            no_mode,
+        } => cmd::get::get(cmd::get::GetArgs {
+            key: key.as_deref(),
+            at: at.as_deref(),
+            keys: keys.as_deref(),
+            format,
+            repo_root: repo_root.as_deref(),
+            no_mode,
+        }),
         Command::Set { .. } => cmd::not_yet("set"),
-        Command::Mode(_) => cmd::not_yet("mode"),
+        Command::Mode(m) => match m.command {
+            None => cmd::mode::show(m.repo_root.as_deref()),
+            Some(ModeCommand::List) => cmd::mode::list(m.repo_root.as_deref()),
+            Some(ModeCommand::Set { .. }) => cmd::not_yet("mode set"),
+            Some(ModeCommand::Clear) => cmd::not_yet("mode clear"),
+        },
         Command::Init { .. } => cmd::not_yet("init"),
-        Command::MergeStrictest { .. } => cmd::not_yet("merge-strictest"),
-        Command::DetectPackages { .. } => cmd::not_yet("detect-packages"),
+        Command::MergeStrictest {
+            paths,
+            keys,
+            format,
+            repo_root,
+        } => cmd::get::merge_strictest(&paths, keys.as_deref(), format, repo_root.as_deref()),
+        Command::DetectPackages { paths, repo_root } => {
+            cmd::detect::run(&paths, repo_root.as_deref())
+        }
         Command::Audit { .. } => cmd::not_yet("audit"),
     }
 }
