@@ -17,3 +17,6 @@ uv.lock
 .vscode/
 .idea/
 *.swp
+
+# Rust
+/target/

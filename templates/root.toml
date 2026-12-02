@@ -1,0 +1,108 @@
+# .levers.toml (root) — repo-wide policy levers for this monorepo.
+# Schema reference: docs/spec.md
+# Validate:        `levers validate --role root`
+# Update triggers: project bootstrap, lifecycle transitions, deliberate
+#                  pipeline reshape. Say why in the commit message that
+#                  flips the lever.
+#
+# This file declares REPO-SCOPED keys (how humans/agents operate on the
+# whole repo). Per-package .levers.toml files at apps/*/.levers.toml,
+# packages/*/.levers.toml etc. declare PACKAGE-SCOPED keys (lifecycle,
+# release, versioning, and testing: test_automation / test_coverage).
+
+# Active mode — temporary overlay on the declared values below. Empty = no mode.
+# Modes are root-only (no `mode` / `[modes.*]` in package files).
+# Flip with `levers mode set/clear` or via the TUI.
+mode = ""
+
+# --- Project context (repo-scoped) ---
+repo_layout = "monorepo"
+team_mode = "solo"
+review_cadence = "async"
+
+# --- Planning & intake ---
+planning_horizon = "phased"
+bug_intake = "manual"
+ac_validation = "off"
+
+# --- Safety posture (supplied by each package's lifecycle_stage) ---
+# code_review, doc_sync, verification_strategy, agent_auto_merge, and settle_up
+# default off `lifecycle_stage` via the schema's stage_profiles. lifecycle_stage
+# is package-scoped, so in a monorepo each package's stage supplies its own
+# safety posture — omit them here (this template does) to inherit per package,
+# or declare one at root to pin it repo-wide (explicit always wins).
+
+# --- Testing & QA ---
+# test_automation / test_coverage are package-scoped — declared in each
+# package's .levers.toml, not here.
+manual_qa_capture = "on"
+
+# --- Verification ---
+# ac_graders is required; req_graders / spec_graders are optional soft-read
+# knobs (omit to take their defaults).
+ac_graders = 1
+req_graders = 1
+spec_graders = 1
+
+# --- Automation ---
+code_review_concurrency = "series"
+ci_gate = "none"
+ci_retry = "off"
+polish_parity_retry = 1
+
+# --- Version control & PRs ---
+branch_strategy = "trunk_based"
+pr_merge_method = "merge"
+risk_classification = "off"
+ticket_claim = "comment"
+workspace_isolation = "branch"
+
+# --- Agent behavior ---
+agent_breadcrumb_commits = "off"
+agent_breadcrumb_comments = "off"
+agent_retro = "off"
+
+# --- Modes ---
+# TOML puts tables after plain keys, so mode definitions live down here.
+
+[modes.prototype]
+label = "Prototype"
+description = "Throwaway / spike work — testing & review off."
+
+[modes.prototype.overrides]
+test_automation = "off"
+test_coverage = "off"
+manual_qa_capture = "off"
+verification_strategy = "none"
+ci_gate = "none"
+code_review = "none"
+doc_sync = "none"
+agent_auto_merge = "on"
+planning_horizon = "just_in_time"
+
+[modes.greenfield]
+label = "Greenfield"
+description = "Net-new code, low ceremony, tests on, fast iteration."
+
+[modes.greenfield.overrides]
+test_automation = "on"
+test_coverage = "off"
+verification_strategy = "per_feature"
+ci_gate = "advisory"
+code_review = "advisory"
+doc_sync = "advisory"
+planning_horizon = "just_in_time"
+
+[modes.brownfield]
+label = "Brownfield"
+description = "Touching legacy code — full gates and reviews."
+
+[modes.brownfield.overrides]
+test_automation = "on"
+test_coverage = "on"
+verification_strategy = "per_ticket"
+ci_gate = "gates_merge"
+ci_retry = 1
+code_review = "apply"
+doc_sync = "apply"
+planning_horizon = "phased"

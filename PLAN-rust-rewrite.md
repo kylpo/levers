@@ -118,10 +118,12 @@ Branch: `rust-rewrite`. Each phase ends with the Rust tests passing.
 
   Saved under `tests/reference/` as declarative cases (setup steps + command + result), so the Rust tests can rebuild each repo from TOML templates.
 
-**1. Skeleton**
-- `cargo init`; the full `clap` command tree with every option and exit code.
-- Convert `schema.yml` and the templates to TOML by hand; `build.rs` checks them.
-- `schema.rs` with unit tests, ported from `tests/test_schema.py`.
+**1. Skeleton — done**
+- Done: the Cargo project and the full `clap` command tree, with every command and option. Commands not yet ported exit 2 with "not implemented yet".
+- Done: `schema.toml` and `templates/{single,root,package}.toml`, converted by script and checked to hold the same data, in the same key order, as the YAML originals. `build.rs` fails the build when the schema doesn't parse or is inconsistent (unknown category, strictness that isn't exactly the lever's values, a bad `depends_on`, a stage profile naming an unknown lever or value).
+- Done: `src/schema.rs` and `src/value.rs` with unit tests.
+- Done, ahead of Phase 2: `list-enums`, since it needs only the schema. `--format toml` prints `key = [values]` under `# Category` lines; `--format json` prints `{key: [values]}`.
+- Done: `tests/reference.rs` replays `tests/reference/` against the binary. A case runs once every command it uses is listed in its `PORTED` constant; add each command there as it's ported. `LEVERS_REFERENCE_ALL=1 cargo test --test reference -- --nocapture` runs every case, to show what's left.
 
 **2. Read-only commands**
 - `discovery.rs`, `doc.rs` (reading), `resolve.rs`, `output.rs`.
