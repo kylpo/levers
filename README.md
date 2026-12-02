@@ -65,7 +65,7 @@ The interactive editor (`levers init`, `levers set` with no args) binds: ↑/↓
 
 ## Monorepos
 
-A monorepo has a root `.levers.yml` plus one `.levers.yml` per package. Every operational lever is repo-wide and lives at root (`team_mode`, `branch_strategy`, `ci_gate`, …); only package-scoped levers (`lifecycle_stage`, `release_model`) live in each package. (The `either` scope — a root default with optional per-package override — is still supported but currently unused.)
+A monorepo has a root `.levers.yml` plus one `.levers.yml` per package. Any of these folders can keep the file at `.config/levers.yml` instead; levers prefers that path and treats a folder holding both as an error. Start one there with `levers init --at .config/levers.yml`. Every operational lever is repo-wide and lives at root (`team_mode`, `branch_strategy`, `ci_gate`, …); only package-scoped levers (`lifecycle_stage`, `release_model`) live in each package. (The `either` scope — a root default with optional per-package override — is still supported but currently unused.)
 
 ```bash
 levers init --role root                       # root file (repo-wide policy)

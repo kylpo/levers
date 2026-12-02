@@ -38,6 +38,10 @@ Comments are preserved on roundtrip when written via `levers set` / `levers init
 
 `.levers.yml` lives at the repo root. In a monorepo, the root file is still there, plus one `.levers.yml` per package directory (`apps/mobile/.levers.yml`, `packages/shared/.levers.yml`, etc.).
 
+Any of those folders may keep the file at `.config/levers.yml` instead, beside its other per-tool settings. Wherever levers looks for a folder's file, it uses `<folder>/.config/levers.yml` if that exists, else `<folder>/.levers.yml`. The `.config/levers.yml` file configures the folder that holds `.config`, not `.config` itself, so a package's role is the same in either place. A folder holding both files is an error naming both: keep one. `levers init` writes `.levers.yml` unless the folder already uses `.config/levers.yml`; `levers init --at .config/levers.yml` starts one there.
+
+Everywhere else this spec says `.levers.yml`, read "the folder's levers file, in either place."
+
 ## Ownership
 
 **Human-maintained. Tools should not write to it without explicit instruction.** This is deliberate: a tool that routes on `.levers.yml` values shouldn't also be able to flip them silently. Same rule as `CLAUDE.md`.
@@ -169,8 +173,8 @@ levers get --at <path> --keys k1,k2      # narrow to a key list
 
 Which:
 
-1. Loads the root `.levers.yml`.
-2. Finds the nearest-ancestor package `.levers.yml` (stopping at repo root; excluding root itself).
+1. Loads the root levers file (`.config/levers.yml` or `.levers.yml` — see [Location](#location)).
+2. Finds the nearest-ancestor package levers file (stopping at repo root; excluding root itself).
 3. Merges: start with root; overlay package. `either` values override; `package` keys live only in the package file; `repo` keys only at root.
 4. Overlays the active **mode** (if any — see [Modes](#modes)).
 5. Narrows to the requested key list (if any) and emits YAML or a single raw value.

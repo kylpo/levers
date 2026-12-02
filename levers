@@ -42,6 +42,10 @@ SCHEMA_PATH = REPO_ROOT / "schema.yml"
 TEMPLATES_DIR = REPO_ROOT / "templates"
 
 DEFAULT_FILENAME = ".levers.yml"
+# A folder may keep its levers at `.config/levers.yml` instead, beside other
+# per-tool settings. Lookup prefers it; a folder holding both is an error.
+CONFIG_DIRNAME = ".config"
+CONFIG_FILENAME = "levers.yml"
 
 # Reserved top-level keys in .levers.yml that aren't lever entries. The
 # validator skips them in lever checks; the resolver strips them before emit.
@@ -218,19 +222,59 @@ def _load_schema() -> Schema:
 # ---------------------------------------------------------------------------
 
 
+class LeversFileConflict(Exception):
+    """A folder holds both `.config/levers.yml` and `.levers.yml`."""
+
+
+def levers_file_in(folder: Path) -> Path:
+    """The levers file for `folder`.
+
+    `<folder>/.config/levers.yml` if it exists, else `<folder>/.levers.yml`
+    (whether or not that exists, so callers can report it as missing).
+    Raises LeversFileConflict when both exist.
+    """
+    config = folder / CONFIG_DIRNAME / CONFIG_FILENAME
+    legacy = folder / DEFAULT_FILENAME
+    if config.is_file():
+        if legacy.is_file():
+            raise LeversFileConflict(
+                f"{folder} has both {config} and {legacy} — keep one"
+            )
+        return config
+    return legacy
+
+
+def _levers_file_or_die(folder: Path) -> Path:
+    """`levers_file_in`, reporting a conflict as a CLI error."""
+    try:
+        return levers_file_in(folder)
+    except LeversFileConflict as exc:
+        raise typer.Exit(_die(str(exc)))
+
+
+def _owning_folder(levers_file: Path) -> Path:
+    """The folder a levers file configures: `.config/levers.yml` configures
+    the folder above `.config`."""
+    parent = levers_file.parent
+    if levers_file.name == CONFIG_FILENAME and parent.name == CONFIG_DIRNAME:
+        return parent.parent
+    return parent
+
+
 def resolve_levers_path(at: Optional[Path]) -> Path:
-    """Resolve --at to a concrete .levers.yml file path.
+    """Resolve --at to a concrete levers file path.
 
     Rules:
     - If `at` is a file ending in .yml/.yaml, use it directly.
-    - If `at` is a directory, look for `<at>/.levers.yml`.
-    - If `at` is None, default to `./.levers.yml`.
+    - If `at` is a directory, use `levers_file_in(at)`: `<at>/.config/levers.yml`
+      if it exists, else `<at>/.levers.yml`.
+    - If `at` is None, do the same for the working directory.
     """
     target = at if at is not None else Path.cwd()
     if target.is_file():
         return target
     if target.is_dir():
-        return target / DEFAULT_FILENAME
+        return _levers_file_or_die(target)
     # Non-existent path — treat as a file path the user means
     return target
 
@@ -1060,7 +1104,7 @@ def validate(
 
     # ---- Walk mode ----
     repo_root = (path if path is not None else Path.cwd()).resolve()
-    root_file = repo_root / DEFAULT_FILENAME
+    root_file = _levers_file_or_die(repo_root)
     if not root_file.is_file():
         raise typer.Exit(_die(f"{root_file} not found"))
 
@@ -1070,7 +1114,7 @@ def validate(
         (root_file, _infer_role_for_root(root_file, bool(nested_dirs), schema)),
     ]
     for d in nested_dirs:
-        targets.append((d / DEFAULT_FILENAME, Role.package))
+        targets.append((_levers_file_or_die(d), Role.package))
 
     failed = 0
     for target, target_role in targets:
@@ -1191,13 +1235,20 @@ class ResolveError(Exception):
     """Raised by resolution helpers when a path can't be resolved."""
 
 
+def _levers_file_or_resolve_error(folder: Path) -> Path:
+    try:
+        return levers_file_in(folder)
+    except LeversFileConflict as exc:
+        raise ResolveError(str(exc))
+
+
 def _find_package_levers(start: Path, repo_root: Path) -> Optional[Path]:
-    """Walk up from `start` (exclusive of repo_root) looking for .levers.yml."""
+    """Walk up from `start` (exclusive of repo_root) looking for a levers file."""
     d = start if start.is_dir() else start.parent
     d = d.resolve()
     root = repo_root.resolve()
     while d != root and d != d.parent:
-        candidate = d / DEFAULT_FILENAME
+        candidate = _levers_file_or_resolve_error(d)
         if candidate.is_file():
             return candidate
         d = d.parent
@@ -1316,10 +1367,11 @@ def _resolve_one(
             )
         repo_root = found
 
-    root_file = repo_root / DEFAULT_FILENAME
+    root_file = _levers_file_or_resolve_error(repo_root)
     if not root_file.is_file():
         raise ResolveError(
-            f"no .levers.yml at repo root ({repo_root}) — run `levers init` to author one"
+            f"no .levers.yml or .config/levers.yml at repo root ({repo_root}) — "
+            "run `levers init` to author one"
         )
 
     abs_target = _abs_or_absolute(target)
@@ -1510,7 +1562,7 @@ def set_(
     at: Optional[Path] = typer.Option(
         None,
         "--at",
-        help="Path to .levers.yml (or directory containing one). Defaults to ./.levers.yml.",
+        help="Path to a levers file, or a directory holding .config/levers.yml or .levers.yml. Defaults to cwd.",
     ),
 ) -> None:
     """Set lever values, preserving existing comments and layout.
@@ -1605,7 +1657,7 @@ def _root_levers_file(repo_root_override: Optional[Path]) -> Path:
                 _die("not inside a git repository — pass --repo-root to locate .levers.yml", code=1)
             )
         repo_root = found
-    target = repo_root / DEFAULT_FILENAME
+    target = _levers_file_or_die(repo_root)
     if not target.is_file():
         raise typer.Exit(_die(f"{target} not found — run `levers init` first", code=1))
     return target
@@ -1740,7 +1792,8 @@ def init(
     at: Optional[Path] = typer.Option(
         None,
         "--at",
-        help="Directory to write .levers.yml into. Defaults to cwd.",
+        help="Directory to write .levers.yml into, or a file path such as "
+        "`.config/levers.yml` to write there. Defaults to cwd.",
     ),
     force: bool = typer.Option(
         False,
@@ -1759,12 +1812,22 @@ def init(
     default values: ↑/↓ select, ←/→ cycle values, ENTER save, ESC/q cancel.
     Pass --no-interactive (or pipe stdin) to write the template verbatim.
 
+    Writes `<dir>/.levers.yml` unless the directory already keeps its levers
+    at `.config/levers.yml`. To start one there, pass the file path:
+    `--at .config/levers.yml` (or `--at <dir>/.config/levers.yml`).
+
     For `--role package`, the target directory must be inside a git repo
-    that already has a root `.levers.yml`, and must not be the repo root.
+    that already has a root levers file, and must not be the repo root.
     """
-    at_dir = at if at is not None else Path.cwd()
-    if at_dir.exists() and not at_dir.is_dir():
-        raise typer.Exit(_die(f"{at_dir} is not a directory"))
+    at_path = at if at is not None else Path.cwd()
+    explicit_file: Optional[Path] = None
+    if at_path.suffix in (".yml", ".yaml") and not at_path.is_dir():
+        explicit_file = at_path
+        at_dir = _owning_folder(at_path)
+    else:
+        at_dir = at_path
+        if at_dir.exists() and not at_dir.is_dir():
+            raise typer.Exit(_die(f"{at_dir} is not a directory"))
 
     if role is Role.package:
         if not at_dir.exists():
@@ -1781,7 +1844,7 @@ def init(
                     code=1,
                 )
             )
-        root_levers = repo_root / DEFAULT_FILENAME
+        root_levers = _levers_file_or_die(repo_root)
         if not root_levers.exists():
             raise typer.Exit(
                 _die(
@@ -1790,7 +1853,13 @@ def init(
                 )
             )
 
-    target = at_dir / DEFAULT_FILENAME
+    existing = _levers_file_or_die(at_dir) if at_dir.is_dir() else at_dir / DEFAULT_FILENAME
+    target = explicit_file if explicit_file is not None else existing
+    # Writing one form beside the other would leave the folder with both.
+    if existing.is_file() and _abs_or_absolute(existing) != _abs_or_absolute(target):
+        raise typer.Exit(
+            _die(f"{existing} already exists — writing {target} would leave both", code=1)
+        )
     src = _template_path(role)
     if not src.exists():
         raise typer.Exit(_die(f"template not found: {src}"))
@@ -1958,10 +2027,13 @@ def detect_packages(
 
     seen: list[str] = []
     for p in paths:
-        pkg = _find_package_levers(_abs_or_absolute(p), root)
+        try:
+            pkg = _find_package_levers(_abs_or_absolute(p), root)
+        except ResolveError as exc:
+            raise typer.Exit(_die(str(exc), code=1))
         if pkg is None:
             continue
-        rel = str(pkg.parent.resolve().relative_to(root))
+        rel = str(_owning_folder(pkg).resolve().relative_to(root))
         if rel not in seen:
             seen.append(rel)
 
@@ -2098,7 +2170,7 @@ def _stage_override_warnings(
 def _audit_root(repo_root: Path) -> list[tuple[str, str]]:
     """Drift warnings for the root .levers.yml. Returns (context, message) tuples."""
     warnings: list[tuple[str, str]] = []
-    root_file = repo_root / DEFAULT_FILENAME
+    root_file = _levers_file_or_die(repo_root)
     if not root_file.is_file():
         raise typer.Exit(_die(f"{root_file} not found"))
 
@@ -2170,7 +2242,7 @@ def _audit_root(repo_root: Path) -> list[tuple[str, str]]:
 def _audit_package(repo_root: Path, pkg_dir: Path) -> list[tuple[str, str]]:
     """Drift warnings for a single package .levers.yml."""
     warnings: list[tuple[str, str]] = []
-    pkg_file = pkg_dir / DEFAULT_FILENAME
+    pkg_file = _levers_file_or_die(pkg_dir)
     if not pkg_file.is_file():
         raise typer.Exit(_die(f"{pkg_file} not found"))
 
@@ -2289,7 +2361,7 @@ def _audit_package(repo_root: Path, pkg_dir: Path) -> list[tuple[str, str]]:
     except typer.Exit:
         schema = None
     if schema is not None:
-        root_file = repo_root / DEFAULT_FILENAME
+        root_file = _levers_file_or_die(repo_root)
         root_data = load_yaml(root_file) if root_file.is_file() else {}
         effective = {**root_data, **data}
         warnings.extend(_stage_override_warnings(effective, schema, rel))
@@ -2298,8 +2370,9 @@ def _audit_package(repo_root: Path, pkg_dir: Path) -> list[tuple[str, str]]:
 
 
 def _discover_packages(repo_root: Path) -> list[Path]:
-    """Find every nested .levers.yml under repo_root, excluding the root file."""
-    out: list[Path] = []
+    """Find every folder under repo_root, other than the root, that holds a
+    `.levers.yml` or `.config/levers.yml`."""
+    out: set[Path] = set()
     root_abs = repo_root.resolve()
 
     def walk(d: Path) -> None:
@@ -2308,8 +2381,12 @@ def _discover_packages(repo_root: Path) -> list[Path]:
         for entry in d.iterdir():
             if entry.is_dir():
                 walk(entry)
-            elif entry.name == DEFAULT_FILENAME and entry.parent.resolve() != root_abs:
-                out.append(entry.parent)
+            elif entry.name in (DEFAULT_FILENAME, CONFIG_FILENAME):
+                if entry.name == CONFIG_FILENAME and entry.parent.name != CONFIG_DIRNAME:
+                    continue
+                folder = _owning_folder(entry)
+                if folder.resolve() != root_abs:
+                    out.add(folder)
 
     walk(repo_root)
     return sorted(out)

@@ -647,3 +647,86 @@ def test_audit_flags_subagent_parallel_package(run, monorepo: Path) -> None:
     ).assert_ok()
     r = run("audit", cwd=monorepo).assert_ok()
     assert "code_review_concurrency" in r.stdout
+
+
+# ---------------------------------------------------------------------------
+# .config/levers.yml — found before .levers.yml in any folder
+# ---------------------------------------------------------------------------
+
+
+def _move_to_config(folder: Path) -> Path:
+    (folder / ".config").mkdir(exist_ok=True)
+    dest = folder / ".config" / "levers.yml"
+    (folder / ".levers.yml").rename(dest)
+    return dest
+
+
+def test_config_dir_get_at_root_and_from_cwd(run, single_repo: Path) -> None:
+    _move_to_config(single_repo)
+    r = run("get", "ci_gate", "--at", str(single_repo), cwd=single_repo).assert_ok()
+    assert r.stdout.strip() == "none"
+    r = run("get", "ci_gate", cwd=single_repo).assert_ok()
+    assert r.stdout.strip() == "none"
+
+
+def test_config_dir_validate_walk(run, monorepo: Path) -> None:
+    _move_to_config(monorepo)
+    _move_to_config(monorepo / "apps" / "mobile")
+    r = run("validate", cwd=monorepo).assert_ok()
+    assert str(Path(".config") / "levers.yml") in r.stdout
+    assert "role=root" in r.stdout
+    # The package keeps its role and isn't double-counted as `.config`.
+    assert r.stdout.count("role=package") == 2
+
+
+def test_config_dir_package_override_and_detect(run, monorepo: Path) -> None:
+    _move_to_config(monorepo / "apps" / "mobile")
+    run("set", "ci_gate", "gates_merge", "--at", "apps/mobile", cwd=monorepo).assert_ok()
+    assert "gates_merge" in (monorepo / "apps/mobile/.config/levers.yml").read_text()
+    r = run("get", "ci_gate", "--at", "apps/mobile", cwd=monorepo).assert_ok()
+    assert r.stdout.strip() == "gates_merge"
+    r = run("detect-packages", "apps/mobile/x.swift", cwd=monorepo).assert_ok()
+    assert r.stdout.strip() == "apps/mobile"
+
+
+def test_config_dir_audit_and_mode(run, monorepo: Path) -> None:
+    _move_to_config(monorepo)
+    _move_to_config(monorepo / "apps" / "mobile")
+    run("audit", cwd=monorepo).assert_ok()
+    run("mode", cwd=monorepo).assert_ok()
+
+
+def test_both_levers_files_is_an_error(run, single_repo: Path) -> None:
+    (single_repo / ".config").mkdir()
+    (single_repo / ".config" / "levers.yml").write_bytes(
+        (single_repo / ".levers.yml").read_bytes()
+    )
+    for args in (("get", "ci_gate"), ("validate",), ("set", "ci_gate", "none"), ("audit",)):
+        r = run(*args, cwd=single_repo).assert_fails()
+        assert ".config/levers.yml" in r.stderr and ".levers.yml" in r.stderr, args
+
+
+def test_both_levers_files_in_package_is_an_error(run, monorepo: Path) -> None:
+    pkg = monorepo / "apps" / "mobile"
+    (pkg / ".config").mkdir()
+    (pkg / ".config" / "levers.yml").write_bytes((pkg / ".levers.yml").read_bytes())
+    run("get", "ci_gate", "--at", "apps/mobile", cwd=monorepo).assert_fails()
+    run("validate", cwd=monorepo).assert_fails()
+
+
+def test_init_writes_config_dir_with_file_path(run, tmp_repo: Path) -> None:
+    run("init", "--no-interactive", "--at", ".config/levers.yml", cwd=tmp_repo).assert_ok()
+    assert (tmp_repo / ".config" / "levers.yml").is_file()
+    assert not (tmp_repo / ".levers.yml").exists()
+    # A later plain init finds it rather than writing a second file.
+    run("init", "--no-interactive", cwd=tmp_repo).assert_fails(1)
+    run("init", "--no-interactive", "--force", cwd=tmp_repo).assert_ok()
+    assert not (tmp_repo / ".levers.yml").exists()
+
+
+def test_init_refuses_second_form(run, single_repo: Path) -> None:
+    r = run(
+        "init", "--no-interactive", "--force", "--at", ".config/levers.yml", cwd=single_repo
+    ).assert_fails(1)
+    assert "both" in r.stderr
+    assert not (single_repo / ".config" / "levers.yml").exists()
