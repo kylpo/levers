@@ -1,0 +1,1009 @@
+{
+  "group": "audit",
+  "cases": [
+    {
+      "name": "clean monorepo",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "init"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "levers audit: no drift detected\n",
+      "stderr": ""
+    },
+    {
+      "name": "clean single",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "init"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "levers audit: no drift detected\n",
+      "stderr": ""
+    },
+    {
+      "name": "contradiction",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "release_model",
+            "continuous",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "release_cadence",
+            "milestone",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (apps/mobile): declared `release_model: continuous` but `release_cadence: milestone` — these contradict.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "contradiction strict",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "release_model",
+            "continuous",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "release_cadence",
+            "milestone",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--strict"
+      ],
+      "exit": 1,
+      "stdout": "⚠ drift (apps/mobile): declared `release_model: continuous` but `release_cadence: milestone` — these contradict.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "root only ignores packages",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "release_model",
+            "continuous",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "release_cadence",
+            "milestone",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root"
+      ],
+      "exit": 0,
+      "stdout": "levers audit: no drift detected\n",
+      "stderr": ""
+    },
+    {
+      "name": "one package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "release_model",
+            "continuous",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "release_cadence",
+            "milestone",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--package",
+        "apps/mobile"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (apps/mobile): declared `release_model: continuous` but `release_cadence: milestone` — these contradict.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "root and package together",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root",
+        "--package",
+        "apps/mobile"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: --root and --package are mutually exclusive\n"
+    },
+    {
+      "name": "ci_gate none with push workflow",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "write": {
+            "path": ".github/workflows/ci.yml",
+            "content": "on:\n  push:\n    branches: [main]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `ci_gate: none`, observed push/pull_request workflows under .github/workflows — if CI actually gates merges, flip ci_gate (or override per-package).\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "ci_gate none, workflow gated on the lever",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "write": {
+            "path": ".github/workflows/ci-gate.yml",
+            "content": "on:\n  workflow_call:\n    outputs:\n      enabled:\n        value: ${{ jobs.read.outputs.enabled }}\njobs:\n  read:\n    runs-on: ubuntu-latest\n    steps:\n      - run: levers get ci_gate\n"
+          }
+        },
+        {
+          "write": {
+            "path": ".github/workflows/lint.yml",
+            "content": "on:\n  push:\n  pull_request:\njobs:\n  ci-gate:\n    uses: ./.github/workflows/ci-gate.yml\n  lint:\n    needs: ci-gate\n    if: needs.ci-gate.outputs.enabled == 'true'\n    runs-on: ubuntu-latest\n    steps:\n      - run: ci/lint.sh\n"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root"
+      ],
+      "exit": 0,
+      "stdout": "levers audit: no drift detected\n",
+      "stderr": ""
+    },
+    {
+      "name": "ci_gate none, a job the lever doesn't gate",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "write": {
+            "path": ".github/workflows/ci-gate.yml",
+            "content": "on:\n  workflow_call:\n    outputs:\n      enabled:\n        value: ${{ jobs.read.outputs.enabled }}\njobs:\n  read:\n    runs-on: ubuntu-latest\n    steps:\n      - run: levers get ci_gate\n"
+          }
+        },
+        {
+          "write": {
+            "path": ".github/workflows/lint.yml",
+            "content": "on:\n  push:\n  pull_request:\njobs:\n  ci-gate:\n    uses: ./.github/workflows/ci-gate.yml\n  lint:\n    needs: ci-gate\n    if: needs.ci-gate.outputs.enabled == 'true'\n    runs-on: ubuntu-latest\n    steps:\n      - run: ci/lint.sh\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - run: ci/test.sh\n"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `ci_gate: none`, observed push/pull_request workflows under .github/workflows — if CI actually gates merges, flip ci_gate (or override per-package).\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "ci_gate none, gate doesn't read the lever",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "write": {
+            "path": ".github/workflows/ci-gate.yml",
+            "content": "on:\n  workflow_call:\n    outputs:\n      enabled:\n        value: ${{ jobs.read.outputs.enabled }}\njobs:\n  read:\n    runs-on: ubuntu-latest\n    steps:\n      - run: levers get something_else\n"
+          }
+        },
+        {
+          "write": {
+            "path": ".github/workflows/lint.yml",
+            "content": "on:\n  push:\n  pull_request:\njobs:\n  ci-gate:\n    uses: ./.github/workflows/ci-gate.yml\n  lint:\n    needs: ci-gate\n    if: needs.ci-gate.outputs.enabled == 'true'\n    runs-on: ubuntu-latest\n    steps:\n      - run: ci/lint.sh\n"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `ci_gate: none`, observed push/pull_request workflows under .github/workflows — if CI actually gates merges, flip ci_gate (or override per-package).\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "package ci_gate none with workflow naming it",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "file_set": {
+            "at": "apps/mobile",
+            "key": "ci_gate",
+            "value": "none"
+          }
+        },
+        {
+          "write": {
+            "path": ".github/workflows/ci.yml",
+            "content": "on:\n  push:\n    branches: [main]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - run: echo hi\n      - run: make -C apps/mobile\n"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `ci_gate: none`, observed push/pull_request workflows under .github/workflows — if CI actually gates merges, flip ci_gate (or override per-package).\n⚠ drift (apps/mobile): declared `ci_gate: none`, observed a workflow referencing 'apps/mobile' or 'mobile/' — if CI gates merges for this package, update the override.\nlevers audit: 2 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "review apply + parallel at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "code_review",
+            "apply"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "code_review_concurrency",
+            "parallel"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `code_review: apply` with `code_review_concurrency: parallel` — reviewers writing to the same files concurrently can produce conflicting edits; flip concurrency to `series`, or switch code_review to `advisory` (findings surfaced as comments, no write contention).\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "review advisory + parallel is fine",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "code_review",
+            "advisory"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "code_review_concurrency",
+            "parallel"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--root"
+      ],
+      "exit": 0,
+      "stdout": "levers audit: no drift detected\n",
+      "stderr": ""
+    },
+    {
+      "name": "review apply + parallel in package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "code_review",
+            "apply",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "code_review_concurrency",
+            "parallel",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (apps/mobile): declared `code_review: apply` with `code_review_concurrency: parallel` — reviewers writing to the same files concurrently can produce conflicting edits; flip concurrency to `series`, or switch code_review to `advisory` (findings surfaced as comments, no write contention).\n⚠ drift (apps/mobile): declared `code_review: apply` diverges from the `pre_launch` stage default `advisory` — explicit values always win, so this is intentional drift; align it, or say why in the commit that sets it.\nlevers audit: 2 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "stage override mismatch",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "code_review",
+            "none"
+          ]
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "init"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `code_review: none` diverges from the `pre_launch` stage default `advisory` — explicit values always win, so this is intentional drift; align it, or say why in the commit that sets it.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "stage override mismatch strict",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "settle_up",
+            "gate"
+          ]
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "init"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit",
+        "--strict"
+      ],
+      "exit": 1,
+      "stdout": "⚠ drift (root): declared `settle_up: gate` diverges from the `pre_launch` stage default `warn` — explicit values always win, so this is intentional drift; align it, or say why in the commit that sets it.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "stage override mismatch in package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "code_review",
+            "none"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (apps/mobile): declared `code_review: none` diverges from the `pre_launch` stage default `advisory` — explicit values always win, so this is intentional drift; align it, or say why in the commit that sets it.\n⚠ drift (packages/shared): declared `code_review: none` diverges from the `pre_launch` stage default `advisory` — explicit values always win, so this is intentional drift; align it, or say why in the commit that sets it.\nlevers audit: 2 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "breadcrumbs on with pre-commit hook",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "agent_breadcrumb_commits",
+            "on"
+          ]
+        },
+        {
+          "pre_commit_hook": true
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `agent_breadcrumb_commits: on` with an executable `.git/hooks/pre-commit` installed — reviewer breadcrumb commits run through that hook and can abort, breaking review flows; flip `agent_breadcrumb_commits` to `off`, or have the hook short-circuit on agent-authored commits.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "breadcrumbs off with pre-commit hook",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "agent_breadcrumb_commits",
+            "off"
+          ]
+        },
+        {
+          "pre_commit_hook": true
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "levers audit: no drift detected\n",
+      "stderr": ""
+    },
+    {
+      "name": "solo with two authors",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "team_mode",
+            "solo"
+          ]
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "init"
+          ]
+        },
+        {
+          "write": {
+            "path": "b.txt",
+            "content": "b"
+          }
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "b"
+          ],
+          "env": {
+            "GIT_AUTHOR_EMAIL": "other@example.com"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (root): declared `team_mode: solo`, observed 2 unique authors in the last 90 days — flip to small_team/large_team, or say why in the commit that sets it.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "pre_launch package with an old v1 tag",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "lifecycle_stage",
+            "pre_launch",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "init"
+          ]
+        },
+        {
+          "git": [
+            "tag",
+            "-a",
+            "mobile-v1.0.0",
+            "-m",
+            "v1"
+          ],
+          "env": {
+            "GIT_COMMITTER_DATE": "2020-01-01T00:00:00Z",
+            "GIT_AUTHOR_DATE": "2020-01-01T00:00:00Z"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (apps/mobile): declared `lifecycle_stage: pre_launch`, observed `mobile-v1.0.0` (<N>d old) — is apps/mobile actually post_launch?\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "semver package with a non-semver tag",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "lifecycle_stage",
+            "post_launch",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "git": [
+            "add",
+            "-A"
+          ]
+        },
+        {
+          "git": [
+            "commit",
+            "-q",
+            "-m",
+            "init"
+          ]
+        },
+        {
+          "git": [
+            "tag",
+            "-a",
+            "mobile-v2.1",
+            "-m",
+            "v2"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (apps/mobile): declared `versioning: semver`, latest package tag 'mobile-v2.1' is not semver-shaped.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "no root file",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: <repo>/.levers.yml not found\n"
+    },
+    {
+      "name": ".config at root and package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "move_to_config": "."
+        },
+        {
+          "move_to_config": "apps/mobile"
+        },
+        {
+          "levers": [
+            "set",
+            "release_model",
+            "continuous",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "release_cadence",
+            "milestone",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 0,
+      "stdout": "⚠ drift (apps/mobile): declared `release_model: continuous` but `release_cadence: milestone` — these contradict.\nlevers audit: 1 drift warning(s)\n",
+      "stderr": ""
+    },
+    {
+      "name": "both files at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "copy_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "audit"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: <repo> has both <repo>/.config/levers.yml and <repo>/.levers.yml — keep one\n"
+    }
+  ]
+}

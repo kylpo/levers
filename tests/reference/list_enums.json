@@ -1,0 +1,73 @@
+{
+  "group": "list_enums",
+  "cases": [
+    {
+      "name": "all",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "list-enums"
+      ],
+      "exit": 0,
+      "stdout": "# Project context\n  lifecycle_stage (package): prototype | pre_launch | post_launch | mature\n  repo_layout (repo): single | monorepo\n  team_mode (repo): solo | small_team | large_team\n  review_cadence (repo): sync | async\n\n# Planning & intake\n  planning_horizon (repo): big_bang | phased | just_in_time\n  bug_intake (repo): manual | funneled\n  ac_validation (repo): off | on\n\n# Testing & QA\n  test_automation (package): off | on\n  test_coverage (package): off | on\n    (enabled when test_automation in [on])\n  manual_qa_capture (repo): off | on\n  verification_strategy (repo): none | per_ticket | per_feature | per_epic\n\n# Verification\n  ac_graders (repo): 1 | 2 | 3 | 4 | 5\n  req_graders (repo): 1 | 2 | 3 | 4 | 5\n  spec_graders (repo): 1 | 2 | 3 | 4 | 5\n  settle_up (repo): none | warn | gate\n\n# Automation\n  code_review (repo): none | advisory | apply\n  code_review_concurrency (repo): series | parallel\n  ci_gate (repo): none | advisory | gates_merge\n  ci_retry (repo): off | 1 | 2 | 3 | until_fixed\n    (enabled when ci_gate in [gates_merge])\n  polish_parity_retry (repo): off | 1 | 2 | 3 | until_fixed\n\n# Version control & PRs\n  branch_strategy (repo): trunk_based | gitflow | feature_branches_plus_trunk\n  pr_merge_method (repo): merge | squash | rebase\n  risk_classification (repo): off | on\n  ticket_claim (repo): comment | empty_pr\n  workspace_isolation (repo): worktree | branch | none\n\n# Release & versioning\n  release_model (package): continuous | batched_timeline | batched_feature_scoped | release_branch\n  release_cadence (package): on_demand | weekly | biweekly | monthly | milestone\n  versioning (package): semver | calver | adhoc\n  changelog_style (package): commit_log | curated\n\n# Agent behavior\n  agent_breadcrumb_commits (repo): off | on\n  agent_breadcrumb_comments (repo): off | on\n  agent_auto_merge (repo): off | low_risk_only | on\n  agent_retro (repo): off | on\n\n# Documentation\n  doc_sync (repo): none | advisory | apply\n\n",
+      "stderr": ""
+    },
+    {
+      "name": "one key",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "list-enums",
+        "--key",
+        "ci_retry"
+      ],
+      "exit": 0,
+      "stdout": "ci_retry (repo): off | 1 | 2 | 3 | until_fixed\n  (enabled when ci_gate in [gates_merge])\n",
+      "stderr": ""
+    },
+    {
+      "name": "role package",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "list-enums",
+        "--role",
+        "package"
+      ],
+      "exit": 0,
+      "stdout": "# Project context\n  lifecycle_stage (package): prototype | pre_launch | post_launch | mature\n\n# Testing & QA\n  test_automation (package): off | on\n  test_coverage (package): off | on\n    (enabled when test_automation in [on])\n\n# Release & versioning\n  release_model (package): continuous | batched_timeline | batched_feature_scoped | release_branch\n  release_cadence (package): on_demand | weekly | biweekly | monthly | milestone\n  versioning (package): semver | calver | adhoc\n  changelog_style (package): commit_log | curated\n\n",
+      "stderr": ""
+    },
+    {
+      "name": "role root",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "list-enums",
+        "--role",
+        "root"
+      ],
+      "exit": 0,
+      "stdout": "# Project context\n  repo_layout (repo): single | monorepo\n  team_mode (repo): solo | small_team | large_team\n  review_cadence (repo): sync | async\n\n# Planning & intake\n  planning_horizon (repo): big_bang | phased | just_in_time\n  bug_intake (repo): manual | funneled\n  ac_validation (repo): off | on\n\n# Testing & QA\n  manual_qa_capture (repo): off | on\n  verification_strategy (repo): none | per_ticket | per_feature | per_epic\n\n# Verification\n  ac_graders (repo): 1 | 2 | 3 | 4 | 5\n  req_graders (repo): 1 | 2 | 3 | 4 | 5\n  spec_graders (repo): 1 | 2 | 3 | 4 | 5\n  settle_up (repo): none | warn | gate\n\n# Automation\n  code_review (repo): none | advisory | apply\n  code_review_concurrency (repo): series | parallel\n  ci_gate (repo): none | advisory | gates_merge\n  ci_retry (repo): off | 1 | 2 | 3 | until_fixed\n    (enabled when ci_gate in [gates_merge])\n  polish_parity_retry (repo): off | 1 | 2 | 3 | until_fixed\n\n# Version control & PRs\n  branch_strategy (repo): trunk_based | gitflow | feature_branches_plus_trunk\n  pr_merge_method (repo): merge | squash | rebase\n  risk_classification (repo): off | on\n  ticket_claim (repo): comment | empty_pr\n  workspace_isolation (repo): worktree | branch | none\n\n# Agent behavior\n  agent_breadcrumb_commits (repo): off | on\n  agent_breadcrumb_comments (repo): off | on\n  agent_auto_merge (repo): off | low_risk_only | on\n  agent_retro (repo): off | on\n\n# Documentation\n  doc_sync (repo): none | advisory | apply\n\n",
+      "stderr": ""
+    },
+    {
+      "name": "unknown key",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "list-enums",
+        "--key",
+        "nope"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: unknown key: nope\n"
+    }
+  ]
+}

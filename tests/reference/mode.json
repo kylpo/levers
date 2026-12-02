@@ -1,0 +1,320 @@
+{
+  "group": "mode",
+  "cases": [
+    {
+      "name": "show, none active",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode"
+      ],
+      "exit": 0,
+      "stdout": "active: (none)\navailable: prototype, greenfield, brownfield\n",
+      "stderr": ""
+    },
+    {
+      "name": "list",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "list"
+      ],
+      "exit": 0,
+      "stdout": "    prototype — Throwaway / spike work — testing & review off.\n    greenfield — Net-new code, low ceremony, tests on, fast iteration.\n    brownfield — Touching legacy code — full gates and reviews.\n",
+      "stderr": ""
+    },
+    {
+      "name": "set",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "set",
+        "prototype"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml mode: (none) → prototype\n",
+      "stderr": ""
+    },
+    {
+      "name": "show, active",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode"
+      ],
+      "exit": 0,
+      "stdout": "active: prototype\noverrides (9):\n  test_automation: on → off\n  test_coverage: on → off\n  manual_qa_capture: on → off\n  verification_strategy: (unset) → none\n  ci_gate: none → none\n  code_review: (unset) → none\n  doc_sync: (unset) → none\n  agent_auto_merge: (unset) → on\n  planning_horizon: phased → just_in_time\n",
+      "stderr": ""
+    },
+    {
+      "name": "list, active",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "list"
+      ],
+      "exit": 0,
+      "stdout": "  * prototype — Throwaway / spike work — testing & review off.\n    greenfield — Net-new code, low ceremony, tests on, fast iteration.\n    brownfield — Touching legacy code — full gates and reviews.\n",
+      "stderr": ""
+    },
+    {
+      "name": "set unknown",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "set",
+        "nosuch"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: no mode named 'nosuch' in <repo>/.levers.yml — defined: brownfield, greenfield, prototype\n"
+    },
+    {
+      "name": "clear",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "clear"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml mode: prototype → (none)\n",
+      "stderr": ""
+    },
+    {
+      "name": "clear when none",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "clear"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml mode: (none) → (none)\n",
+      "stderr": ""
+    },
+    {
+      "name": "show after clear",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        },
+        {
+          "levers": [
+            "mode",
+            "clear"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode"
+      ],
+      "exit": 0,
+      "stdout": "active: (none)\navailable: prototype, greenfield, brownfield\n",
+      "stderr": ""
+    },
+    {
+      "name": "monorepo from a package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": "apps/mobile",
+      "args": [
+        "mode",
+        "list"
+      ],
+      "exit": 0,
+      "stdout": "    prototype — Throwaway / spike work — testing & review off.\n    greenfield — Net-new code, low ceremony, tests on, fast iteration.\n    brownfield — Touching legacy code — full gates and reviews.\n",
+      "stderr": ""
+    },
+    {
+      "name": "repo-root option",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "--repo-root",
+        "."
+      ],
+      "exit": 0,
+      "stdout": "active: (none)\navailable: prototype, greenfield, brownfield\n",
+      "stderr": ""
+    },
+    {
+      "name": "no modes block",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_del": {
+            "at": ".",
+            "key": "modes"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "list"
+      ],
+      "exit": 0,
+      "stdout": "(no modes defined in this project)\nsee <levers>/templates/single.yml for a default block to copy in\n",
+      "stderr": ""
+    },
+    {
+      "name": "no root file",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "mode"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: <repo>/.levers.yml not found — run `levers init` first\n"
+    },
+    {
+      "name": "not in a git repo",
+      "git": false,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: not inside a git repository — pass --repo-root to locate .levers.yml\n"
+    },
+    {
+      "name": ".config at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "move_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "mode",
+        "set",
+        "greenfield"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.config/levers.yml mode: (none) → greenfield\n",
+      "stderr": ""
+    }
+  ]
+}

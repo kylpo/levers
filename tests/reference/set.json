@@ -1,0 +1,368 @@
+{
+  "group": "set",
+  "cases": [
+    {
+      "name": "change value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate",
+        "gates_merge"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml ci_gate: none → gates_merge\n",
+      "stderr": ""
+    },
+    {
+      "name": "unchanged value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate",
+        "none"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml ci_gate = none (unchanged)\n",
+      "stderr": ""
+    },
+    {
+      "name": "add stage-supplied key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "settle_up",
+        "gate"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml settle_up = gate (added)\n",
+      "stderr": ""
+    },
+    {
+      "name": "numeric value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_retry",
+        "2"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml ci_retry: off → 2\n",
+      "stderr": ""
+    },
+    {
+      "name": "off and until_fixed",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_retry",
+        "until_fixed"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.levers.yml ci_retry: off → until_fixed\n",
+      "stderr": ""
+    },
+    {
+      "name": "out-of-range number",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_retry",
+        "9"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: invalid value '9' — allowed: off, 1, 2, 3, until_fixed for ci_retry\n"
+    },
+    {
+      "name": "invalid value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate",
+        "sometimes"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: invalid value 'sometimes' — allowed: none, advisory, gates_merge for ci_gate\n"
+    },
+    {
+      "name": "unknown key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "nope",
+        "x"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: unknown key: nope\n"
+    },
+    {
+      "name": "key without value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: provide both <key> and <value>, or neither (interactive editor)\n"
+    },
+    {
+      "name": "no args without a tty",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: `levers set` requires <key> <value> when stdin isn't a tty\n"
+    },
+    {
+      "name": "no file",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate",
+        "none"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: <repo>/.levers.yml not found — run `levers init` first\n"
+    },
+    {
+      "name": "package via --at",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "lifecycle_stage",
+        "mature",
+        "--at",
+        "apps/mobile"
+      ],
+      "exit": 0,
+      "stdout": "ok: apps/mobile/.levers.yml lifecycle_stage: pre_launch → mature\n",
+      "stderr": ""
+    },
+    {
+      "name": "explicit file path",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate",
+        "advisory",
+        "--at",
+        ".levers.yml"
+      ],
+      "exit": 0,
+      "stdout": "ok: .levers.yml ci_gate: none → advisory\n",
+      "stderr": ""
+    },
+    {
+      "name": ".config at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "move_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate",
+        "advisory"
+      ],
+      "exit": 0,
+      "stdout": "ok: <repo>/.config/levers.yml ci_gate: none → advisory\n",
+      "stderr": ""
+    },
+    {
+      "name": "both files",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "copy_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "set",
+        "ci_gate",
+        "advisory"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: <repo> has both <repo>/.config/levers.yml and <repo>/.levers.yml — keep one\n"
+    },
+    {
+      "name": "value after set",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "settle_up",
+            "gate"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "ci_gate",
+            "advisory"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "advisory",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "gate",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    }
+  ]
+}

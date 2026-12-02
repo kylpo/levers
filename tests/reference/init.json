@@ -1,0 +1,342 @@
+{
+  "group": "init",
+  "cases": [
+    {
+      "name": "single",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive"
+      ],
+      "exit": 0,
+      "stdout": "ok: wrote <repo>/.levers.yml (role=single)\n",
+      "stderr": ""
+    },
+    {
+      "name": "single then validate",
+      "git": true,
+      "setup": [
+        {
+          "levers": [
+            "init",
+            "--no-interactive"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.levers.yml valid (role=single, 31 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "root",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--role",
+        "root"
+      ],
+      "exit": 0,
+      "stdout": "ok: wrote <repo>/.levers.yml (role=root)\n",
+      "stderr": ""
+    },
+    {
+      "name": "already exists",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: <repo>/.levers.yml already exists — pass --force to overwrite\n"
+    },
+    {
+      "name": "force",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--force"
+      ],
+      "exit": 0,
+      "stdout": "ok: wrote <repo>/.levers.yml (role=single)\n",
+      "stderr": ""
+    },
+    {
+      "name": "package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "mkdir": "apps/web"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--role",
+        "package",
+        "--at",
+        "apps/web"
+      ],
+      "exit": 0,
+      "stdout": "ok: wrote apps/web/.levers.yml (role=package)\n",
+      "stderr": ""
+    },
+    {
+      "name": "package then validate",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "mkdir": "apps/web"
+        },
+        {
+          "levers": [
+            "init",
+            "--no-interactive",
+            "--role",
+            "package",
+            "--at",
+            "apps/web"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.levers.yml valid (role=root, 24 keys)\n✓ <repo>/apps/mobile/.levers.yml valid (role=package, 7 keys)\n✓ <repo>/apps/web/.levers.yml valid (role=package, 7 keys)\n✓ <repo>/packages/shared/.levers.yml valid (role=package, 7 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "package at repo root",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--role",
+        "package",
+        "--at",
+        "."
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: refusing to scaffold a package file at the repo root — that's the root file\n"
+    },
+    {
+      "name": "package without root file",
+      "git": true,
+      "setup": [
+        {
+          "mkdir": "apps"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--role",
+        "package",
+        "--at",
+        "apps"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: no root .levers.yml at <repo>/.levers.yml — run `levers init --role root --at <repo>` first\n"
+    },
+    {
+      "name": "package outside git",
+      "git": false,
+      "setup": [
+        {
+          "mkdir": "apps"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--role",
+        "package",
+        "--at",
+        "apps"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: apps is not inside a git repository — cannot detect monorepo root\n"
+    },
+    {
+      "name": "package dir missing",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--role",
+        "package",
+        "--at",
+        "apps/nope"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: apps/nope does not exist\n"
+    },
+    {
+      "name": "at a file",
+      "git": true,
+      "setup": [
+        {
+          "write": {
+            "path": "x.txt",
+            "content": ""
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--at",
+        "x.txt"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: x.txt is not a directory\n"
+    },
+    {
+      "name": ".config file path",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--at",
+        ".config/levers.yml"
+      ],
+      "exit": 0,
+      "stdout": "ok: wrote .config/levers.yml (role=single)\n",
+      "stderr": ""
+    },
+    {
+      "name": ".config then plain init",
+      "git": true,
+      "setup": [
+        {
+          "levers": [
+            "init",
+            "--no-interactive",
+            "--at",
+            ".config/levers.yml"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: <repo>/.config/levers.yml already exists — pass --force to overwrite\n"
+    },
+    {
+      "name": ".config second form refused",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "init",
+        "--no-interactive",
+        "--force",
+        "--at",
+        ".config/levers.yml"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: .levers.yml already exists — writing .config/levers.yml would leave both\n"
+    }
+  ]
+}

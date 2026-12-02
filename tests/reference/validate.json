@@ -1,0 +1,769 @@
+{
+  "group": "validate",
+  "cases": [
+    {
+      "name": "single template",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.levers.yml valid (role=single, 31 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "monorepo walk",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.levers.yml valid (role=root, 24 keys)\n✓ <repo>/apps/mobile/.levers.yml valid (role=package, 7 keys)\n✓ <repo>/packages/shared/.levers.yml valid (role=package, 7 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "monorepo walk, package declares repo key",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "file_set": {
+            "at": "apps/mobile",
+            "key": "team_mode",
+            "value": "solo"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✓ <repo>/.levers.yml valid (role=root, 24 keys)\n✗ <repo>/apps/mobile/.levers.yml (1 error, role=package)\n  - team_mode: repo-scoped, not allowed in role=package\n✓ <repo>/packages/shared/.levers.yml valid (role=package, 7 keys)\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "monorepo walk, root declares package key",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "lifecycle_stage",
+            "value": "prototype"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=root)\n  - lifecycle_stage: package-scoped, not allowed in role=root\n✓ <repo>/apps/mobile/.levers.yml valid (role=package, 7 keys)\n✓ <repo>/packages/shared/.levers.yml valid (role=package, 7 keys)\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "explicit role single on monorepo root",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate",
+        "--role",
+        "single",
+        ".levers.yml"
+      ],
+      "exit": 1,
+      "stdout": "✗ .levers.yml (7 errors, role=single)\n  - missing required key: changelog_style (scope=package)\n  - missing required key: lifecycle_stage (scope=package)\n  - missing required key: release_cadence (scope=package)\n  - missing required key: release_model (scope=package)\n  - missing required key: test_automation (scope=package)\n  - missing required key: test_coverage (scope=package)\n  - missing required key: versioning (scope=package)\n",
+      "stderr": ""
+    },
+    {
+      "name": "explicit role root",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate",
+        "--role",
+        "root",
+        ".levers.yml"
+      ],
+      "exit": 0,
+      "stdout": "✓ .levers.yml valid (role=root, 24 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "explicit role package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate",
+        "--role",
+        "package",
+        "apps/mobile/.levers.yml"
+      ],
+      "exit": 0,
+      "stdout": "✓ apps/mobile/.levers.yml valid (role=package, 7 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "file path defaults to role single",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate",
+        ".levers.yml"
+      ],
+      "exit": 0,
+      "stdout": "✓ .levers.yml valid (role=single, 31 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "directory argument walks",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate",
+        "."
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.levers.yml valid (role=root, 24 keys)\n✓ <repo>/apps/mobile/.levers.yml valid (role=package, 7 keys)\n✓ <repo>/packages/shared/.levers.yml valid (role=package, 7 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "unknown key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "bogus_key",
+            "value": "x"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - unknown key: bogus_key\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "invalid value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "ci_gate",
+            "value": "sometimes"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - ci_gate: invalid value 'sometimes' — allowed: none, advisory, gates_merge\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "numeric value accepted",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "ci_retry",
+            "value": 2
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.levers.yml valid (role=single, 31 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "numeric value as text rejected",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "ci_retry",
+            "value": "2"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - ci_retry: invalid value '2' — allowed: off, 1, 2, 3, until_fixed\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "missing required key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_del": {
+            "at": ".",
+            "key": "team_mode"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - missing required key: team_mode (scope=repo)\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "several errors at once",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_del": {
+            "at": ".",
+            "key": "team_mode"
+          }
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "ci_gate",
+            "value": "x"
+          }
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "bogus",
+            "value": "y"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (3 errors, role=single)\n  - unknown key: bogus\n  - missing required key: team_mode (scope=repo)\n  - ci_gate: invalid value 'x' — allowed: none, advisory, gates_merge\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "active mode not defined",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "mode",
+            "value": "nosuch"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - mode: 'nosuch' is not defined in `modes:` — defined: brownfield, greenfield, prototype\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "active mode defined",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "mode",
+            "value": "prototype"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.levers.yml valid (role=single, 31 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "modes not a mapping",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "modes",
+            "value": "x"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - modes: must be a mapping of mode-name → definition\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode entry not a mapping",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "modes.foo",
+            "value": "x"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - modes.foo: must be a mapping\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode entry missing overrides",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "modes.foo.label",
+            "value": "Foo"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - modes.foo: missing required field 'overrides'\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode entry unknown field",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "modes.prototype.color",
+            "value": "red"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - modes.prototype: unknown field 'color'\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode override unknown key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "modes.prototype.overrides.bogus",
+            "value": "x"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - modes.prototype.overrides.bogus: unknown lever key\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode override invalid value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "modes.prototype.overrides.ci_gate",
+            "value": "sometimes"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - modes.prototype.overrides.ci_gate: invalid value 'sometimes' — allowed: none, advisory, gates_merge\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode override of reserved key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "file_set": {
+            "at": ".",
+            "key": "modes.prototype.overrides.mode",
+            "value": "x"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✗ <repo>/.levers.yml (1 error, role=single)\n  - modes.prototype.overrides.mode: cannot override reserved key\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode at package file, explicit role",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "file_set": {
+            "at": "apps/mobile",
+            "key": "mode",
+            "value": "prototype"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate",
+        "--role",
+        "package",
+        "apps/mobile/.levers.yml"
+      ],
+      "exit": 1,
+      "stdout": "✗ apps/mobile/.levers.yml (1 error, role=package)\n  - mode: root-only, not allowed in role=package\n",
+      "stderr": ""
+    },
+    {
+      "name": "mode at package file, walk",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "file_set": {
+            "at": "apps/mobile",
+            "key": "mode",
+            "value": "prototype"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 1,
+      "stdout": "✓ <repo>/.levers.yml valid (role=root, 24 keys)\n✗ <repo>/apps/mobile/.levers.yml (1 error, role=package)\n  - mode: root-only, not allowed in role=package\n✓ <repo>/packages/shared/.levers.yml valid (role=package, 7 keys)\nlevers validate: 1 file failed\n",
+      "stderr": ""
+    },
+    {
+      "name": "no root file",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: <repo>/.levers.yml not found\n"
+    },
+    {
+      "name": ".config at root and package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "move_to_config": "."
+        },
+        {
+          "move_to_config": "apps/mobile"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "✓ <repo>/.config/levers.yml valid (role=root, 24 keys)\n✓ <repo>/apps/mobile/.config/levers.yml valid (role=package, 7 keys)\n✓ <repo>/packages/shared/.levers.yml valid (role=package, 7 keys)\n",
+      "stderr": ""
+    },
+    {
+      "name": "both files at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "copy_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: <repo> has both <repo>/.config/levers.yml and <repo>/.levers.yml — keep one\n"
+    },
+    {
+      "name": "both files in a package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "copy_to_config": "apps/mobile"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "validate"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: <repo>/apps/mobile has both <repo>/apps/mobile/.config/levers.yml and <repo>/apps/mobile/.levers.yml — keep one\n"
+    }
+  ]
+}

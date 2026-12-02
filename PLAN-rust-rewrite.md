@@ -1,0 +1,172 @@
+# Plan: rewrite `levers` in Rust, with TOML config
+
+**Written:** 2026-12-01, from `main` @ f139aa2 plus the uncommitted `.config/levers.yml` lookup change.
+**Delete this file** when the rewrite merges.
+
+## Goal
+
+Replace the Python `levers` script (one ~2,460-line file run through `uv run --script`, with `typer` and `ruamel.yaml`) with a Rust binary of the same name and commands. At the same time, levers' own files move from YAML to TOML. The rewrite uses no YAML for its own config, schema, templates or output, and has no `levers migrate` command: config files in other repos are rewritten by hand at cutover.
+
+Why:
+- Speed: `uv run` costs hundreds of milliseconds per call, and git hooks, CI and agents call `levers` constantly.
+- Writes get simpler: `toml_edit` changes values in place and keeps comments and layout, so no YAML round-trip library is needed.
+- TOML can't misread `on`/`off`/`no` as true/false, and numbers vs. text are explicit (`ci_retry = 1`, `ci_retry = "off"`).
+
+## What stays the same
+
+- The binary is named `levers` and keeps every command and option: `validate`, `list-enums`, `get`, `set`, `init`, `mode` (`set` / `clear` / `list`), `merge-strictest`, `detect-packages`, `audit`. The exceptions are the output formats listed below.
+- Exit codes: 0 ok, 1 for findings and refusals, 2 for usage and input errors. `clap` uses 2 for usage errors, the same as `typer`.
+- Behavior: role inference, required/forbidden keys per role, stage profiles, `depends_on` / `disabled_default`, mode overlay, strictest-wins merge, and the audit checks.
+- **`levers get <key>` prints the raw value, as now.** This is the only form outside callers use:
+  - pipeline: `src/effects/adapters/levers.ts` calls `get <key> --at <path>` and `init --no-interactive`;
+  - swift-rules: `checks/shipped-migrations/check_shipped_migrations.py` calls `get lifecycle_stage --at <root> --repo-root <root>`.
+- Error messages keep their wording where tests or callers match on it. One example: `no root .levers.yml at …` becomes `no root .levers.toml at …`; only the file name changes. (The reference tests check this by replacing `levers.yml` with `levers.toml` in expected output.)
+
+## What changes
+
+### File names and lookup
+
+In any folder that can hold levers (the repo root or a package):
+
+1. Use `<folder>/.config/levers.toml` if it exists,
+2. else `<folder>/.levers.toml`.
+3. If both exist, stop with an error naming both.
+
+`.config/levers.toml` configures the folder that holds `.config`, so a package's role is the same in either place (as in the Python `.config/levers.yml` change).
+
+When neither file exists but a `.levers.yml` or `.config/levers.yml` does, the "not found" error says so: `found <path>; levers now reads TOML — rewrite it as levers.toml`. The binary only checks whether the old file exists; it never reads it.
+
+`init` writes `.levers.toml` unless the folder already uses `.config/levers.toml`. `init --at .config/levers.toml` starts one there.
+
+### File format
+
+As in the GameNight conversion, reviewed and accepted:
+
+- `key = "value"` for text and `key = 1` for numbers. `on`/`off` are quoted.
+- `mode = ""` means no active mode, since TOML has no empty value. `mode clear` writes `""`, and leaving the key out also means no mode.
+- Plain lever keys come first; the `[modes.<name>]` and `[modes.<name>.overrides]` tables come at the end of the file. (In TOML every key after a `[table]` header belongs to that table.)
+- Comments and section headers (`# --- Project context ---`) carry over unchanged.
+
+### Schema and templates
+
+- `schema.yml` becomes `schema.toml`. Mixed-type value lists such as `values = ["off", 1, 2, 3, "until_fixed"]` are valid in TOML 1.0.
+- `templates/{single,root,package}.yml` become `.toml`.
+- Both are built into the binary with `include_str!`, which removes today's step of following the install symlink to find them. A `build.rs` check fails the build if the schema doesn't parse or is inconsistent (categories, scopes, strictness lists that are subsets of `values`, stage-profile keys that exist).
+
+### Output formats
+
+- `get` / `merge-strictest`: the default full view becomes TOML, and the provenance header stays as `#` comment lines. `--format json` stays. `--format yaml` is removed.
+- `list-enums --format`: `text` (default), `toml` and `json`. `yaml` is removed.
+- A single `get <key>` prints the raw value: unchanged.
+
+## Design
+
+### Crates
+
+| Need | Crate |
+|---|---|
+| Command line | `clap` (derive) |
+| Reading and editing TOML with comments kept | `toml_edit` |
+| Typed read of the built-in schema | `toml` + `serde` |
+| JSON output, keys in order | `serde_json` (`preserve_order`) + `indexmap` |
+| Raw terminal input for the editor | `crossterm` (keep the current hand-drawn screen; no `ratatui`) |
+| Tests | `assert_cmd`, `predicates`, `tempfile`, `insta` (snapshots) |
+
+Git: keep running the `git` command (`git -C <repo> …`) as today, rather than adding `git2` or `gix`.
+
+### Module layout
+
+```
+Cargo.toml
+build.rs              # check schema.toml at build time
+schema.toml
+templates/{single,root,package}.toml
+src/main.rs           # clap command tree
+src/schema.rs         # Schema: required/forbidden per role, stage profiles, depends_on, strictness
+src/value.rs          # lever value: text or whole number; compared against the schema's enum
+src/discovery.rs      # levers_file_in (.config first, both = error, old-YAML hint), package walk, repo root
+src/doc.rs            # load a file into a toml_edit document + plain view; write one key in schema order
+src/resolve.rs        # root+package merge, stage profile, disabled defaults, mode overlay
+src/output.rs         # TOML/JSON output for get and merge-strictest; error formatting
+src/audit.rs          # drift checks, workflow scanning, git signals
+src/git.rs
+src/tui/{keys,render,session}.rs
+src/cmd/{validate,list_enums,get,set,init,mode,merge,detect,audit}.rs
+tests/                # integration tests run the binary (assert_cmd)
+```
+
+### Writing in schema order
+
+`set` on an existing key changes the value in place and keeps the key's comments. A new key goes right after the last key in the file that comes earlier in schema order (`_set_preserving_schema_order` today). The plain lever keys always render above the `[modes.*]` tables.
+
+Check early whether `toml_edit` can insert at a position. If it can't, rebuild the root table's key/value order, moving each key's attached comments with it.
+
+## Phases
+
+Branch: `rust-rewrite`. Each phase ends with the Rust tests passing.
+
+**0. Reference results (in Python) — done**
+- Done: the `.config/levers.yml` lookup change is committed on `main` (a6327ba), and `TICKET-levers-in-config.md` is deleted.
+- Done: `tests/reference/` holds 159 recorded cases across all commands. Its README describes the case format and how the Rust tests replay it.
+- Record reference output from the Python version, in a format-neutral form so the Rust tests can assert the same results from TOML files:
+  - `get --format json` full view: single repo, monorepo root, a package, a nested path, with a mode active, with stage defaults filled;
+  - `merge-strictest --format json`;
+  - `list-enums` (text);
+  - the messages `validate` prints for each kind of error;
+  - the warnings `audit` prints for each check;
+  - `detect-packages`.
+
+  Saved under `tests/reference/` as declarative cases (setup steps + command + result), so the Rust tests can rebuild each repo from TOML templates.
+
+**1. Skeleton**
+- `cargo init`; the full `clap` command tree with every option and exit code.
+- Convert `schema.yml` and the templates to TOML by hand; `build.rs` checks them.
+- `schema.rs` with unit tests, ported from `tests/test_schema.py`.
+
+**2. Read-only commands**
+- `discovery.rs`, `doc.rs` (reading), `resolve.rs`, `output.rs`.
+- `validate` (one file, and the whole-tree walk with role inference), `list-enums`, `get`, `merge-strictest`, `detect-packages`, and `mode` / `mode list`.
+- Port the matching tests from `tests/test_cli.py` and `tests/test_modes.py`, using TOML fixtures. Check them against `tests/reference/`.
+
+**3. Writing**
+- Writing in schema order in `doc.rs`.
+- `set <key> <value>`, `mode set` / `mode clear`, `init --no-interactive` (including `--at .config/levers.toml`, `--force`, the both-files refusal, and the package-role checks).
+- Unit tests for writing: comments kept, a new key placed in schema order, a new key landing above `[modes.*]`, an empty file, `mode = ""`.
+
+**4. Interactive editor**
+- Port key reading and classification, `_advance` / `_next_row`, screen drawing, the help block, the mode row and the raw-mode session (`crossterm`, restoring the terminal on exit and on panic).
+- Unit-test the pure functions; snapshot-test screen drawing with `insta`.
+- Check by hand in a real terminal: `levers init`, `levers set`, cancel, save.
+
+**5. `audit`**
+- Root and package checks, stage/override mismatch, the `ci_gate` workflow checks (see the open decision below), the commit-message (breadcrumb) and pre-commit hook checks, and the git author and tag signals.
+- Port the audit tests and check the warnings against `tests/reference/`.
+
+**6. Switch over**
+- Delete the Python script, the `tests/*.py` files, `schema.yml` and `templates/*.yml`.
+- `install.sh`: build with `cargo install --path .`, or link a release build onto PATH (open decision below).
+- Docs: `README.md`, `docs/spec.md` (format, Location, resolution steps, FAQ references to YAML), `docs/reference.md`, `docs/drift.md`, `CONTRIBUTING.md`, `examples/README.md`.
+- Hooks: in `examples/claude-code/settings.json` and in your own Claude settings, match `levers.toml` (including under `.config/`) instead of `.levers.yml`.
+- Rewrite each repo's config by hand as `levers.toml`, using the GameNight conversion as the pattern. Check each with `levers validate`, and check that `levers get --format json` gives the same view as before. The live files are:
+  - `~/work/cronstruct/GameNight`, `~/work/cronstruct/DidYou`
+  - `~/github/skills`, `~/github/thunderdome`
+  - `~/work/tron` (root), plus `Clippy`, `Beacon`, `Wispy`, `Skeleton`, `MAIFocus`, `VibeMode`, `Packages/UI`, `Packages/Core`
+  - `~/work/applan/artifacts/gamenight-pilot-app`, `~/work/applan/artifacts/reference-gamenight`
+  - Leave `~/work/applan-reference-snapshots/*` alone; those are frozen copies.
+- Update the pipeline and swift-rules tickets (their checks for whether the file exists) to the TOML names, and update the `CLAUDE.md` pointers in other repos that name `.levers.yml`.
+
+## Open decisions
+
+1. **The `audit` check on GitHub workflows.** `_workflow_gated_by_lever` parses `.github/workflows/*.yml` to read each job's `uses:` and `if:`. Those files are GitHub's format, not levers'.
+   - **Recommendation:** keep a read-only YAML parser (`saphyr`) used only by `audit` for workflow files. The no-YAML rule covers levers' own config, schema, templates and output.
+   - Alternative: match `uses:` / `if:` lines by text, which is less exact for multi-line `if:` expressions.
+2. **Distribution:** `cargo install --path .` from the clone, or prebuilt release binaries (GitHub Actions + `install.sh` downloading them).
+   - **Recommendation:** `cargo install --path .` now; release binaries when someone without a Rust toolchain needs `levers`, for example in CI.
+3. **Minimum Rust version and edition.** **Recommendation:** edition 2024, latest stable.
+
+## Risks
+
+- **Exact output.** The TOML full view and the JSON output must match the Python results; the `tests/reference/` fixtures check this.
+- **Help text will look different.** `typer`'s formatted `--help` won't match `clap`'s. No caller parses it.
+- **Manual rewrite errors.** Each rewritten config is checked with `validate` and a before/after comparison of `get --format json`.
+- **Rollout order.** Once installed, the Rust binary can't read the old `.levers.yml` files. Rewrite each repo's config in the same sitting as installing the binary, or keep the Python `levers` on PATH under another name until every repo is converted.

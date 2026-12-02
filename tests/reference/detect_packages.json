@@ -1,0 +1,176 @@
+{
+  "group": "detect_packages",
+  "cases": [
+    {
+      "name": "one package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "detect-packages",
+        "apps/mobile/src/x.swift"
+      ],
+      "exit": 0,
+      "stdout": "apps/mobile\n",
+      "stderr": ""
+    },
+    {
+      "name": "two packages",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "detect-packages",
+        "packages/shared/y",
+        "apps/mobile/x"
+      ],
+      "exit": 0,
+      "stdout": "apps/mobile\npackages/shared\n",
+      "stderr": ""
+    },
+    {
+      "name": "dedupe",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "detect-packages",
+        "apps/mobile/a",
+        "apps/mobile/b"
+      ],
+      "exit": 0,
+      "stdout": "apps/mobile\n",
+      "stderr": ""
+    },
+    {
+      "name": "root-only path",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "detect-packages",
+        "README.md"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "name": "single repo",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "detect-packages",
+        "src/x.swift"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "name": ".config package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "move_to_config": "apps/mobile"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "detect-packages",
+        "apps/mobile/x"
+      ],
+      "exit": 0,
+      "stdout": "apps/mobile\n",
+      "stderr": ""
+    },
+    {
+      "name": "not in a git repo",
+      "git": false,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "detect-packages",
+        "x"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: could not find repo root for x. Pass --repo-root to override.\n"
+    }
+  ]
+}

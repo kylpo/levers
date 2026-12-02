@@ -1,0 +1,1629 @@
+{
+  "group": "get",
+  "cases": [
+    {
+      "name": "single full view",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "single raw key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate"
+      ],
+      "exit": 0,
+      "stdout": "none\n",
+      "stderr": ""
+    },
+    {
+      "name": "single numeric key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "ac_graders",
+            "3"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ac_graders"
+      ],
+      "exit": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    {
+      "name": "stage-filled raw key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "settle_up"
+      ],
+      "exit": 0,
+      "stdout": "warn\n",
+      "stderr": ""
+    },
+    {
+      "name": "keys filter",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--keys",
+        "ci_gate,team_mode,settle_up",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ci_gate": "none",
+        "settle_up": "warn",
+        "team_mode": "solo"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "keys filter with spaces",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--keys",
+        "ci_gate, team_mode",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ci_gate": "none",
+        "team_mode": "solo"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "stage prototype fills safety levers",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "lifecycle_stage",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "on",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "none",
+        "code_review_concurrency": "series",
+        "doc_sync": "none",
+        "lifecycle_stage": "prototype",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "none",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "stage pre_launch fills safety levers",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "lifecycle_stage",
+            "pre_launch"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "stage post_launch fills safety levers",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "lifecycle_stage",
+            "post_launch"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "apply",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "post_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "gate",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "stage mature fills safety levers",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "lifecycle_stage",
+            "mature"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "off",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "apply",
+        "code_review_concurrency": "series",
+        "doc_sync": "apply",
+        "lifecycle_stage": "mature",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "gate",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_feature",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "explicit value beats stage default",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "code_review",
+            "apply"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "apply",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "disabled lever returns disabled_default",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "ci_retry",
+            "3"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_retry"
+      ],
+      "exit": 0,
+      "stdout": "off\n",
+      "stderr": ""
+    },
+    {
+      "name": "disabled lever in full view",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "ci_retry",
+            "3"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "enabled lever returns stored value",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "set",
+            "ci_retry",
+            "3"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "ci_gate",
+            "gates_merge"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_retry"
+      ],
+      "exit": 0,
+      "stdout": "3\n",
+      "stderr": ""
+    },
+    {
+      "name": "active mode full view",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "on",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "none",
+        "code_review_concurrency": "series",
+        "doc_sync": "none",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "off",
+        "planning_horizon": "just_in_time",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "off",
+        "test_coverage": "off",
+        "ticket_claim": "comment",
+        "verification_strategy": "none",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "active mode raw key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "planning_horizon"
+      ],
+      "exit": 0,
+      "stdout": "just_in_time\n",
+      "stderr": "note: planning_horizon=just_in_time from mode 'prototype' (declared: phased)\n"
+    },
+    {
+      "name": "no-mode full view",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json",
+        "--no-mode"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "single",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "no-mode raw key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "levers": [
+            "mode",
+            "set",
+            "prototype"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "planning_horizon",
+        "--no-mode"
+      ],
+      "exit": 0,
+      "stdout": "phased\n",
+      "stderr": ""
+    },
+    {
+      "name": "monorepo root view",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review_concurrency": "series",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "ticket_claim": "comment",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "monorepo package view",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--at",
+        "apps/mobile",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "monorepo nested path",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "mkdir": "apps/mobile/src"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--at",
+        "apps/mobile/src",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "monorepo file path in package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "write": {
+            "path": "apps/mobile/src/x.swift",
+            "content": ""
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--at",
+        "apps/mobile/src/x.swift",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "monorepo path that doesn't exist",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--at",
+        "apps/mobile/nope/x.swift",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "monorepo inherited raw key",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate",
+        "--at",
+        "apps/mobile"
+      ],
+      "exit": 0,
+      "stdout": "none\n",
+      "stderr": ""
+    },
+    {
+      "name": "monorepo package override",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "ci_gate",
+            "gates_merge",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--at",
+        "apps/mobile",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "gates_merge",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "monorepo sibling unaffected by override",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "ci_gate",
+            "gates_merge",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--at",
+        "packages/shared",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "monorepo cwd inside package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": "apps/mobile",
+      "args": [
+        "get",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "repo-root option",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate",
+        "--at",
+        "apps/mobile",
+        "--repo-root",
+        "."
+      ],
+      "exit": 0,
+      "stdout": "none\n",
+      "stderr": ""
+    },
+    {
+      "name": "unknown key",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "nope"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: unknown lever key: nope\n"
+    },
+    {
+      "name": "unknown key in --keys",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--keys",
+        "ci_gate,nope"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: unknown lever key: nope\n"
+    },
+    {
+      "name": "key with --keys",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate",
+        "--keys",
+        "team_mode"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: --keys cannot be combined with a positional key\n"
+    },
+    {
+      "name": "not in a git repo",
+      "git": false,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: could not find repo root for <repo> (no .git found). Pass --repo-root to override.\n"
+    },
+    {
+      "name": "path outside repo",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate",
+        "--at",
+        "..",
+        "--repo-root",
+        "."
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: .. is outside repo root <repo>\n"
+    },
+    {
+      "name": "no root file",
+      "git": true,
+      "setup": [],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: no .levers.yml or .config/levers.yml at repo root (<repo>) — run `levers init` to author one\n"
+    },
+    {
+      "name": ".config at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "move_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate"
+      ],
+      "exit": 0,
+      "stdout": "none\n",
+      "stderr": ""
+    },
+    {
+      "name": ".config at root, --at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "move_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate",
+        "--at",
+        "."
+      ],
+      "exit": 0,
+      "stdout": "none\n",
+      "stderr": ""
+    },
+    {
+      "name": ".config in package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "move_to_config": "apps/mobile"
+        },
+        {
+          "levers": [
+            "set",
+            "lifecycle_stage",
+            "mature",
+            "--at",
+            "apps/mobile"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "--at",
+        "apps/mobile",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "off",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "apply",
+        "code_review_concurrency": "series",
+        "doc_sync": "apply",
+        "lifecycle_stage": "mature",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "gate",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_feature",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "both files at root",
+      "git": true,
+      "setup": [
+        {
+          "template": "single",
+          "at": "."
+        },
+        {
+          "copy_to_config": "."
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: <repo> has both <repo>/.config/levers.yml and <repo>/.levers.yml — keep one\n"
+    },
+    {
+      "name": "both files in package",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "copy_to_config": "apps/mobile"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "get",
+        "ci_gate",
+        "--at",
+        "apps/mobile"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: <repo>/apps/mobile has both <repo>/apps/mobile/.config/levers.yml and <repo>/apps/mobile/.levers.yml — keep one\n"
+    }
+  ]
+}

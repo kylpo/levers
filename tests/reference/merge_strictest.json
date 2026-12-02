@@ -1,0 +1,302 @@
+{
+  "group": "merge_strictest",
+  "cases": [
+    {
+      "name": "picks strictest",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "file_set": {
+            "at": "apps/mobile",
+            "key": "lifecycle_stage",
+            "value": "mature"
+          }
+        },
+        {
+          "file_set": {
+            "at": "packages/shared",
+            "key": "lifecycle_stage",
+            "value": "prototype"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "merge-strictest",
+        "apps/mobile",
+        "packages/shared",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "off",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "apply",
+        "code_review_concurrency": "series",
+        "doc_sync": "apply",
+        "lifecycle_stage": "mature",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "gate",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_feature",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "narrowed to keys",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "file_set": {
+            "at": "apps/mobile",
+            "key": "lifecycle_stage",
+            "value": "mature"
+          }
+        },
+        {
+          "file_set": {
+            "at": "packages/shared",
+            "key": "lifecycle_stage",
+            "value": "prototype"
+          }
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "merge-strictest",
+        "apps/mobile",
+        "packages/shared",
+        "--keys",
+        "lifecycle_stage,agent_auto_merge",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "agent_auto_merge": "off",
+        "lifecycle_stage": "mature"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "same value shortcut for non-mergeable key",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "merge-strictest",
+        "apps/mobile",
+        "packages/shared",
+        "--keys",
+        "versioning",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "versioning": "semver"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "diverging non-mergeable key",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        },
+        {
+          "levers": [
+            "set",
+            "versioning",
+            "semver",
+            "--at",
+            "apps/mobile"
+          ]
+        },
+        {
+          "levers": [
+            "set",
+            "versioning",
+            "calver",
+            "--at",
+            "packages/shared"
+          ]
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "merge-strictest",
+        "apps/mobile",
+        "packages/shared",
+        "--keys",
+        "versioning"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error: lever 'versioning' is not strictness-mergeable across packages — split the change or pick per-package\n"
+    },
+    {
+      "name": "single path",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "merge-strictest",
+        "apps/mobile",
+        "--format",
+        "json"
+      ],
+      "exit": 0,
+      "stdout_json": {
+        "ac_graders": 1,
+        "ac_validation": "off",
+        "agent_auto_merge": "low_risk_only",
+        "agent_breadcrumb_comments": "off",
+        "agent_breadcrumb_commits": "off",
+        "agent_retro": "off",
+        "branch_strategy": "trunk_based",
+        "bug_intake": "manual",
+        "changelog_style": "curated",
+        "ci_gate": "none",
+        "ci_retry": "off",
+        "code_review": "advisory",
+        "code_review_concurrency": "series",
+        "doc_sync": "advisory",
+        "lifecycle_stage": "pre_launch",
+        "manual_qa_capture": "on",
+        "planning_horizon": "phased",
+        "polish_parity_retry": 1,
+        "pr_merge_method": "merge",
+        "release_cadence": "on_demand",
+        "release_model": "batched_feature_scoped",
+        "repo_layout": "monorepo",
+        "req_graders": 1,
+        "review_cadence": "async",
+        "risk_classification": "off",
+        "settle_up": "warn",
+        "spec_graders": 1,
+        "team_mode": "solo",
+        "test_automation": "on",
+        "test_coverage": "on",
+        "ticket_claim": "comment",
+        "verification_strategy": "per_ticket",
+        "versioning": "semver",
+        "workspace_isolation": "branch"
+      },
+      "stderr": ""
+    },
+    {
+      "name": "unknown key",
+      "git": true,
+      "setup": [
+        {
+          "template": "root",
+          "at": "."
+        },
+        {
+          "template": "package",
+          "at": "apps/mobile"
+        },
+        {
+          "template": "package",
+          "at": "packages/shared"
+        }
+      ],
+      "cwd": ".",
+      "args": [
+        "merge-strictest",
+        "apps/mobile",
+        "--keys",
+        "nope"
+      ],
+      "exit": 2,
+      "stdout": "",
+      "stderr": "error: unknown lever key: nope\n"
+    }
+  ]
+}
