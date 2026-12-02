@@ -176,6 +176,40 @@ impl Schema {
             .collect()
     }
 
+    /// Whether `key`'s `depends_on` holds, given the value of the lever it
+    /// depends on. `Err` is the reason it doesn't, for display.
+    pub fn is_enabled(
+        &self,
+        key: &str,
+        dep_value: impl Fn(&str) -> Option<Value>,
+    ) -> Result<(), String> {
+        let Some(dep) = self.lever(key).and_then(|l| l.depends_on.as_ref()) else {
+            return Ok(());
+        };
+        if dep_value(&dep.key).is_some_and(|v| dep.enabled_when.contains(&v)) {
+            return Ok(());
+        }
+        Err(match dep.enabled_when.as_slice() {
+            [only] => format!("N/A while `{} != {only}`", dep.key),
+            all => format!(
+                "N/A while `{}` not in [{}]",
+                dep.key,
+                all.iter()
+                    .map(Value::to_string)
+                    .collect::<Vec<_>>()
+                    .join(" | ")
+            ),
+        })
+    }
+
+    /// The description of one of a lever's values.
+    pub fn value_description(&self, key: &str, value: &Value) -> Option<&str> {
+        self.lever(key)?
+            .value_descriptions
+            .get(&value.to_string())
+            .map(String::as_str)
+    }
+
     /// Every inconsistency in the schema; empty when it is sound.
     pub fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();

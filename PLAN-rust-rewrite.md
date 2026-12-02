@@ -138,10 +138,11 @@ Branch: `rust-rewrite`. Each phase ends with the Rust tests passing.
 - Done: a write that changes nothing leaves the file byte-for-byte alone. `tests/cli.rs` checks that `set` changes exactly one line of a real template, a new lever lands beside its schema neighbours, and `mode set` then `mode clear` restores the file.
 - Done: 132 of 159 reference cases pass, including the stage-profile and mode-overlay `get` cases. The rest are `audit` (Phase 5) and the one known difference.
 
-**4. Interactive editor**
-- Port key reading and classification, `_advance` / `_next_row`, screen drawing, the help block, the mode row and the raw-mode session (`crossterm`, restoring the terminal on exit and on panic).
-- Unit-test the pure functions; snapshot-test screen drawing with `insta`.
-- Check by hand in a real terminal: `levers init`, `levers set`, cancel, save.
+**4. Interactive editor — done**
+- Done: `src/tui/` — `model.rs` (rows, cycling values, `depends_on` gating, the mode strip, the changes to save), `render.rs` (body, help block, status bar, with and without color), and `mod.rs` (the `crossterm` raw-mode session, restored on every exit path, and the `init` / `set` entry points). The model and drawing are pure and unit-tested.
+- Done: checked by driving the binary through a pseudo-terminal with real key sequences: save, cancel with Esc and with `q`, `init` with a tweak, the mode overlay, and that the terminal is restored. Saving changes only the touched lines.
+- Improvement over Python: the body scrolls to keep the focused row on screen. Python cut the body to the terminal's height, so rows below it couldn't be seen. A terminal that reports no size gets 80×24, as in Python.
+- Not done: `insta` snapshots. Plain string assertions on the uncolored render cover the same ground without a new dependency.
 
 **5. `audit`**
 - Root and package checks, stage/override mismatch, the `ci_gate` workflow checks (see the open decision below), the commit-message (breadcrumb) and pre-commit hook checks, and the git author and tag signals.

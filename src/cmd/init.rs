@@ -111,14 +111,25 @@ fn check_package_dir(at_dir: &Path) -> Result<(), ExitCode> {
 
 /// Write `text` to `target`, creating its folder, and report it.
 pub fn write(target: &Path, text: &str, role: Role) -> ExitCode {
+    match write_file(target, text) {
+        Ok(()) => {
+            println!("ok: wrote {} (role={})", target.display(), role.as_str());
+            ExitCode::SUCCESS
+        }
+        Err(code) => code,
+    }
+}
+
+/// Write `text` to `target`, creating its folder. `Err` is already reported.
+pub fn write_file(target: &Path, text: &str) -> Result<(), ExitCode> {
     if let Some(parent) = target.parent().filter(|p| !p.as_os_str().is_empty())
         && let Err(e) = fs::create_dir_all(parent)
     {
-        return die(format_args!("cannot create {}: {e}", parent.display()), 2);
+        return Err(die(
+            format_args!("cannot create {}: {e}", parent.display()),
+            2,
+        ));
     }
-    if let Err(e) = fs::write(target, text) {
-        return die(format_args!("cannot write {}: {e}", target.display()), 2);
-    }
-    println!("ok: wrote {} (role={})", target.display(), role.as_str());
-    ExitCode::SUCCESS
+    fs::write(target, text)
+        .map_err(|e| die(format_args!("cannot write {}: {e}", target.display()), 2))
 }
