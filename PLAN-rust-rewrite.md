@@ -144,9 +144,10 @@ Branch: `rust-rewrite`. Each phase ends with the Rust tests passing.
 - Improvement over Python: the body scrolls to keep the focused row on screen. Python cut the body to the terminal's height, so rows below it couldn't be seen. A terminal that reports no size gets 80×24, as in Python.
 - Not done: `insta` snapshots. Plain string assertions on the uncolored render cover the same ground without a new dependency.
 
-**5. `audit`**
-- Root and package checks, stage/override mismatch, the `ci_gate` workflow checks (see the open decision below), the commit-message (breadcrumb) and pre-commit hook checks, and the git author and tag signals.
-- Port the audit tests and check the warnings against `tests/reference/`.
+**5. `audit` — done**
+- Done: `src/cmd/audit.rs` — root and package checks, stage/override mismatch, the `ci_gate` workflow checks, the breadcrumb + pre-commit hook check, and the git author and tag signals. `git` is run as a command, as before.
+- Decision taken (open decision 1): the workflow check parses `.github/workflows/*.yml` with `saphyr`, read-only. It is the only YAML levers reads, and only GitHub's files. `tests/cli.rs` covers a multi-line `if:` (which line matching would miss) and an unparseable workflow. Swapping to text matching would change only `workflow_gated_by_lever`.
+- Done: 158 of 159 reference cases pass; the one skipped is the known difference, which `tests/cli.rs` covers. With every command ported, the harness no longer tracks which commands are ported, and the crate-wide `allow(dead_code)` is gone.
 
 **6. Switch over**
 - Delete the Python script, the `tests/*.py` files, `schema.yml` and `templates/*.yml`.

@@ -2,10 +2,8 @@
 //!
 //! Each case builds a fresh repo from its setup steps (with TOML files), runs
 //! one command, and compares the exit code and output. tests/reference/README.md
-//! describes the case format. A case runs only once every command it uses,
-//! in setup or under test, is listed in `PORTED`; the rest are skipped.
-//! `LEVERS_REFERENCE_ALL=1 cargo test --test reference -- --nocapture` runs
-//! every case anyway, to see how far the port has to go.
+//! describes the case format. Cases listed in `EXPECTED_DIFFERENCES` are
+//! skipped; tests/cli.rs covers what the Rust binary does there instead.
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -13,21 +11,6 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use serde_json::Value as Json;
-
-/// Commands the Rust binary implements so far. Grows each phase.
-const PORTED: &[&str] = &[
-    "list-enums",
-    "validate",
-    "get",
-    "merge-strictest",
-    "detect-packages",
-    "mode",
-    "mode list",
-    "mode set",
-    "mode clear",
-    "set",
-    "init",
-];
 
 /// Cases whose recorded result is known not to carry over, by "group/name".
 const EXPECTED_DIFFERENCES: &[(&str, &str)] = &[(
@@ -200,27 +183,6 @@ fn apply_step(repo: &Path, step: &Json) -> Result<(), String> {
     Ok(())
 }
 
-/// The command an argument list runs: `mode set` and the like for `mode`'s
-/// subcommands, else the first argument.
-fn command_name(args: &Json) -> String {
-    let first = args[0].as_str().unwrap();
-    match args.get(1).and_then(Json::as_str) {
-        Some(sub @ ("set" | "clear" | "list")) if first == "mode" => format!("mode {sub}"),
-        _ => first.to_string(),
-    }
-}
-
-/// Every `levers` command a case runs, in setup and under test.
-fn commands_used(case: &Json) -> Vec<String> {
-    let mut out = vec![command_name(&case["args"])];
-    for step in case["setup"].as_array().unwrap() {
-        if let Some(args) = step.get("levers") {
-            out.push(command_name(args));
-        }
-    }
-    out
-}
-
 fn normalize(text: &str, repo: &Path) -> String {
     let mut s = text.replace(&repo.display().to_string(), "<repo>");
     s = s.replace(MANIFEST_DIR, "<levers>");
@@ -318,17 +280,13 @@ fn reference_cases() {
         .collect();
     files.sort();
 
-    let run_all = std::env::var_os("LEVERS_REFERENCE_ALL").is_some();
     let (mut passed, mut skipped, mut failures) = (0, 0, Vec::new());
     for file in files {
         let group: Json = serde_json::from_str(&fs::read_to_string(&file).unwrap()).unwrap();
         let group_name = group["group"].as_str().unwrap();
         for case in group["cases"].as_array().unwrap() {
             let id = format!("{group_name}/{}", case["name"].as_str().unwrap());
-            let ported = commands_used(case)
-                .iter()
-                .all(|c| PORTED.contains(&c.as_str()));
-            if (!ported && !run_all) || EXPECTED_DIFFERENCES.iter().any(|(d, _)| *d == id) {
+            if EXPECTED_DIFFERENCES.iter().any(|(d, _)| *d == id) {
                 skipped += 1;
                 continue;
             }
@@ -339,7 +297,7 @@ fn reference_cases() {
         }
     }
     eprintln!(
-        "reference cases: {passed} passed, {} failed, {skipped} skipped (not yet ported, or a known difference)",
+        "reference cases: {passed} passed, {} failed, {skipped} skipped (known differences)",
         failures.len()
     );
     assert!(failures.is_empty(), "\n{}", failures.join("\n\n"));

@@ -211,6 +211,7 @@ impl Schema {
     }
 
     /// Every inconsistency in the schema; empty when it is sound.
+    #[allow(dead_code)] // called by build.rs and the tests, not the binary
     pub fn problems(&self) -> Vec<String> {
         let mut out = Vec::new();
         for (key, lever) in &self.levers {

@@ -302,3 +302,43 @@ fn init_into_config() {
     assert!(!r.root.join(".levers.toml").exists());
     assert_eq!(r.run(&["get", "ci_gate"]).status.code(), Some(0));
 }
+
+#[test]
+fn mode_list_without_modes_points_at_init() {
+    // The Rust side of the reference case "mode/no modes block".
+    let r = Repo::new();
+    fs::write(r.root.join(".levers.toml"), "ci_gate = \"none\"\n").unwrap();
+    let o = r.run(&["mode", "list"]);
+    assert!(o.status.success());
+    assert_eq!(
+        stdout(&o),
+        "(no modes defined in this project)\n\
+         a fresh `levers init --no-interactive --at <dir>` file ends with a default [modes.*] block to copy in\n"
+    );
+}
+
+const GATE: &str = "on:\n  workflow_call:\njobs:\n  read:\n    runs-on: ubuntu-latest\n    steps:\n      - run: levers get ci_gate\n";
+
+fn audit_root_with(workflow: &str) -> String {
+    let r = Repo::monorepo();
+    let wf = r.root.join(".github/workflows");
+    fs::create_dir_all(&wf).unwrap();
+    fs::write(wf.join("ci-gate.yml"), GATE).unwrap();
+    fs::write(wf.join("lint.yaml"), workflow).unwrap();
+    stdout(&r.run(&["audit", "--root"]))
+}
+
+#[test]
+fn audit_reads_a_multi_line_if_in_a_workflow() {
+    let gated = "on:\n  push:\njobs:\n  ci-gate:\n    uses: ./.github/workflows/ci-gate.yml\n  lint:\n    needs: ci-gate\n    if: >-\n      needs.ci-gate.outputs.enabled == 'true'\n      && github.event_name == 'push'\n    runs-on: ubuntu-latest\n    steps:\n      - run: make lint\n";
+    assert!(audit_root_with(gated).contains("no drift detected"));
+    let ungated = gated.replace("needs.ci-gate.outputs.enabled", "github.ref");
+    assert!(audit_root_with(&ungated).contains("ci_gate"));
+}
+
+#[test]
+fn audit_ignores_a_workflow_that_isnt_valid_yaml() {
+    // An unparseable workflow counts as ungated, as in Python.
+    let out = audit_root_with("on:\n  push:\njobs: [unclosed\n");
+    assert!(out.contains("declared `ci_gate: none`"), "{out}");
+}

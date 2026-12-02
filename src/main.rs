@@ -1,8 +1,5 @@
 //! levers — manage levers.toml configuration files.
 
-// Parts of the schema and value types only get callers as later phases port
-// their commands. Remove once every command is ported (PLAN-rust-rewrite.md).
-#![allow(dead_code)]
 
 mod cmd;
 mod discovery;
@@ -253,6 +250,11 @@ fn main() -> ExitCode {
         Command::DetectPackages { paths, repo_root } => {
             cmd::detect::run(&paths, repo_root.as_deref())
         }
-        Command::Audit { .. } => cmd::not_yet("audit"),
+        Command::Audit {
+            path,
+            root_only,
+            package,
+            strict,
+        } => cmd::audit::run(path.as_deref(), root_only, package.as_deref(), strict),
     }
 }

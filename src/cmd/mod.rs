@@ -1,5 +1,6 @@
 //! One module per command. Each returns the process exit code.
 
+pub mod audit;
 pub mod detect;
 pub mod get;
 pub mod init;
@@ -14,11 +15,4 @@ use std::process::ExitCode;
 pub fn die(msg: impl std::fmt::Display, code: u8) -> ExitCode {
     eprintln!("error: {msg}");
     ExitCode::from(code)
-}
-
-pub fn not_yet(command: &str) -> ExitCode {
-    die(
-        format_args!("`levers {command}` is not implemented yet in the Rust rewrite"),
-        2,
-    )
 }
